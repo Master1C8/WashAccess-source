@@ -572,3 +572,6 @@ b9a936b, campaign-HB6YKl6B. One conversation alert across five ambient reminders
 
 ### 06.3 Third continuous attempt
 ab72b10, campaign-DlF9O6KP, DLL 40c06c4b6718038d0a558c99592bc9f0a639825b21ec7be39f1f27fb3404d6d0. Two ordered exits and save index 2. First wash clean 0.8129 and soap 0.1859, second 0.8450 and 0.1905. Third rinse stalled at 0.268 with 30 foam pixels and no vertex target. Stopped the isolated process after confirming 55 consecutive reports with no target over 63 seconds. Keep its profile unchanged. Resolve small foam patches by mapping current foam pixels to triangle coordinates independently of initial dirt.
+
+### 06.4 Clock preflight
+cdb0b42, campaign-cuUDrCQm. Inconclusive. Unity reported a frame interval of approximately 10 microseconds at time scale 1 for over four wall minutes. The visitor could not reach the window. The task-owned run was stopped before interaction. Detect this failure across a five-second wall interval during arrival, without changing speed, player settings or save data.

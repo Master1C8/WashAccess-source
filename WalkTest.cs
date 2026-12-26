@@ -17,7 +17,7 @@ public sealed partial class WashAccess
     static readonly bool bucketTest=Environment.GetEnvironmentVariable("WASH_BUCKET")=="1";
     static readonly bool spongeTest=Environment.GetEnvironmentVariable("WASH_SPONGE")=="1";
     bool askedBucketTarget;
-    float nextArrivalReport;
+    float nextArrivalReport,arrivalGameTime,arrivalWallTime;
     bool ranDry,askedContact,askedReach;
     bool askedForecast,askedSplash;
     static readonly bool stoolTest=Environment.GetEnvironmentVariable("WASH_STOOL")=="1";
@@ -306,7 +306,7 @@ public sealed partial class WashAccess
         departed=done=washed=crossing=tailApproach=onBack=itemsFinished=false;
         station=around=climbPhase=bucketStep=0;
         high=beganWash=maxSoap=0;
-        nextReport=jumpAt=backSince=holdUntil=pressAt=0;
+        arrivalWallTime=nextArrivalReport=nextReport=jumpAt=backSince=holdUntil=pressAt=0;
         approached=reported=reportedProgress=false;
         radarPoint=null;
         radarAt=-10;
@@ -418,6 +418,13 @@ public sealed partial class WashAccess
         }
         var step=WalkNWashSceneState.GetDragonState();
         if((campaign||bucketTest)&&step==Step.WalkingToWindow&&Now>=nextArrivalReport){
+            if(arrivalWallTime>0&&Now-arrivalWallTime>=5&&Time.time-arrivalGameTime<.05f&&Time.timeScale==1){
+                Debug.LogError($"[clock] stalled wall={Now-arrivalWallTime:F2} game={Time.time-arrivalGameTime:F4} delta={Time.unscaledDeltaTime:F6}");
+                Application.Quit();
+                return;
+            }
+            arrivalWallTime=Now;
+            arrivalGameTime=Time.time;
             nextArrivalReport=Now+5;
             var actor=FindFirstObjectByType<DragonCharacterController>();
             if(actor)Debug.Log($"[arrival] t={Time.time:F1} pos={actor.dragonAnimator.transform.position} scale={Time.timeScale} fps={1/Time.unscaledDeltaTime:F1}");
