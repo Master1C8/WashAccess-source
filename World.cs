@@ -26,10 +26,7 @@ public sealed partial class WashAccess
     static string BucketWater(ToolModelBucket bucket){
         if(bucket.fillAmount<.001f)return "Ведро пустое";
         int amount=Math.Max(1,Percent(bucket.fillAmount));
-        string unit=amount%100>=11&&amount%100<=14?"процентов":(amount%10) switch {
-            1=>"процент",2 or 3 or 4=>"процента",_=>"процентов"
-        };
-        return $"В ведре {amount} {unit} воды";
+        return $"В ведре {SpokenPercent(amount)} воды";
     }
     float previousSpongeFill=-1;
     void WaterFeedback(Interactable item,ToolModel model){
@@ -178,15 +175,18 @@ public sealed partial class WashAccess
         if(item is InteractableDismissButton&&name.EndsWith("неактивна")||item is InteractableWaterSource&&name.StartsWith("Кран."))return name;
         if(item is InteractableJukebox)return name+". В прицеле. "+MusicAction()+WaterWarning();
         if(!item.interactsWithHand)return name;
+        return name+(HandOnTarget(item,pos,rot)?". В прицеле. Удерживайте E":". Наведитесь точнее");
+    }
+    bool HandOnTarget(Interactable item,Vector3 pos,Quaternion rot){
         var forward=rot*Vector3.forward;
         if(Physics.Raycast(pos+.1f*forward,forward,out var hit,2,385)){
             int count=Physics.OverlapSphereNonAlloc(hit.point,.1f,contacts,64);
             for(int i=0;i<count;i++){
                 var trigger=contacts[i].GetComponent<HitboxPlapInteractable>();
-                if(trigger&&(Interactable)receiver.GetValue(trigger)==item)return name+". В прицеле. Удерживайте E";
+                if(trigger&&(Interactable)receiver.GetValue(trigger)==item)return true;
             }
         }
-        return name+". Наведитесь точнее";
+        return false;
     }
     static string Direction(Vector3 local){
         float yaw=Mathf.Atan2(local.x,local.z)*Mathf.Rad2Deg;
@@ -216,11 +216,18 @@ public sealed partial class WashAccess
         Say($"{markName}. {i+1} из {items.Count}. "+Bearing(pos,Quaternion.Inverse(inv)));
     }
     static int Percent(float value)=>Mathf.RoundToInt(Mathf.Clamp01(value)*100);
+    static string SpokenPercent(int amount){
+        string unit=amount%100>=11&&amount%100<=14?"процентов":(amount%10) switch {
+            1=>"процент",2 or 3 or 4=>"процента",_=>"процентов"
+        };
+        return $"{amount} {unit}";
+    }
     string WashReport(){
         if(!gotProgress)return "";
         // Keep a reading just below the game's threshold distinct from 80%.
-        string value=clean>=.79f&&clean<.8f?(Mathf.FloorToInt(clean*1000)/10f).ToString("F1").Replace('.',','):Percent(clean).ToString();
-        return $". Чистота {value} процентов. Пена {Mathf.CeilToInt(soap*100)} процентов.";
+        string value=clean>=.79f&&clean<.8f?(Mathf.FloorToInt(clean*1000)/10f).ToString("F1").Replace('.',',')+" процента":
+            clean>0&&Percent(clean)==0?"меньше одного процента":SpokenPercent(Percent(clean));
+        return $". Чистота {value}. Пена {SpokenPercent(Mathf.CeilToInt(soap*100))}.";
     }
     static string Obstacles(Vector3 pos,Quaternion rot){
         var forward=Quaternion.Euler(0,rot.eulerAngles.y,0);

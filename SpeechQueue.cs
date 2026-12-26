@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-internal enum Cue { Hint, Focus, Request, Invitation, Action, Dialogue, Hazard }
+internal enum Cue { Hint, Focus, Request, Guide, Invitation, Action, Dialogue, Hazard }
 
 internal sealed class SpeechQueue
 {
@@ -23,6 +23,7 @@ internal sealed class SpeechQueue
     internal void Post(string text,int role,Cue kind,float now){
         if(text=="")return;
         if(kind!=Cue.Action)Forget(kind);
+        if(kind==Cue.Guide)Forget(Cue.Request);
         if(kind>=Cue.Request)Forget(Cue.Hint);
         waiting.Add(new Line{Text=text,Role=role,Kind=kind,
             Until=now+(kind==Cue.Hint?1:kind==Cue.Hazard?2:kind==Cue.Request?5:kind==Cue.Action?8:float.PositiveInfinity)});

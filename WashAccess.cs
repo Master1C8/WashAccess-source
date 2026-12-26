@@ -105,7 +105,7 @@ public sealed partial class WashAccess : MonoBehaviour
         if(test||probe)Debug.Log("[WA] "+s);
         if(s=="")speech.Reset();
 #if TEST_BUILD
-        if(probe&&(!demo||demoCheck)&&!(talkTest&&(s==""||kind==Cue.Invitation||s==TalkInterruption))&&!(castTest&&(s==""||role>=1&&role<=3))){
+        if(probe&&(!demo||demoCheck)&&!(fourTest&&kind==Cue.Invitation)&&!(talkTest&&(s==""||kind==Cue.Invitation||s==TalkInterruption))&&!(castTest&&(s==""||role>=1&&role<=3))){
             if(s!=""){lastSpeech=s;lastRole=role;}
             return;
         }
@@ -175,6 +175,10 @@ public sealed partial class WashAccess : MonoBehaviour
         // The diagnostic uses the same simulated frame for look and motion.
         if(walk&&fixedFrames)elapsed=Time.captureDeltaTime;
 #endif
+        if(self&&self.usingController&&!self.usingHand&&self.CanSteer()){
+            move=self.toolMotion!=Vector2.zero?self.toolMotion:new Vector2(Mathf.Cos(Time.time*14),Mathf.Sin(Time.time*14));
+            if(self.toolMotion!=Vector2.zero)speed=2600;
+        }
         return delta+move.normalized*speed*Mathf.Min(elapsed,.05f);
     }
     string menu="",focus="",pending="";
@@ -280,10 +284,10 @@ public sealed partial class WashAccess : MonoBehaviour
         string text=control&&control.IsInteractable()?Label(control):"";
         if(changed||go!=selected||text!=focus||tab){
             speech.Forget(Cue.Focus);
-            if(changed) pending=Title(menu);
+            if(changed){speech.Forget(Cue.Guide);pending=Title(menu);}
             if(!changed&&menu=="Menu_Options"&&selected&&selected.name=="Save"&&go&&go.name=="Back"&&!SaveAvailable())
                 pending="Настройки сохранены";
-            if(changed&&menu.IndexOf("Warning",StringComparison.OrdinalIgnoreCase)>=0) pending="Озвучивание включено. Эйч — справка. "+pending+". "+ScreenText();
+            if(changed&&menu.IndexOf("Warning",StringComparison.OrdinalIgnoreCase)>=0) pending+=". "+ScreenText();
             if(tab&&!changed&&menu!="Menu_DeleteSave") pending="";
             focus=text; selected=go;
             announceAt=Now+(changed?.35f:.10f);
@@ -294,6 +298,7 @@ public sealed partial class WashAccess : MonoBehaviour
             announceAt=0;
             string message=string.Join(". ",new[]{pending,focus}.Where(t=>t!=""));
             pending="";
+            if(!welcomed&&menu!=""&&menu!="Menu_Loading"){message=Welcome+message;welcomed=true;}
             if(message!="") Say(message,control is OptionItem?5:6,Cue.Focus);
         }
     }
@@ -309,6 +314,7 @@ public sealed partial class WashAccess : MonoBehaviour
         DragonBarkMachine.barkTransitionFromTo+=PoseChanged;
         WalkNWashSceneState.flagChanged+=StationFlagChanged;
         WalkNWashSceneState.dragonStateChanged+=state=>{
+            speech.Forget(Cue.Guide);
             if(state!=WalkNWashSceneState.DragonState.WaitingOnBeingWashed)refusedThisVisit=false;
         };
         PlapperHand.RubEvent+=HandRub;
@@ -323,7 +329,10 @@ public sealed partial class WashAccess : MonoBehaviour
     }
     void LateUpdate(){
         var k=Keyboard.current;
-        if(!Application.isFocused&&!test&&!probe){if(surface)surface.volume=0;QuietRoom();return;}
+#if TEST_BUILD
+        if(fourTest&&walk&&virtualKeys!=null)k=virtualKeys;
+#endif
+        if(!Application.isFocused&&!test&&!probe){if(press.Active)CancelAssist();if(surface)surface.volume=0;QuietRoom();return;}
         if(surface&&(!MenuManager.actions.Player.enabled||Time.timeScale==0))surface.volume=0;
         UI(k);
         PumpSpeech();
@@ -333,7 +342,7 @@ public sealed partial class WashAccess : MonoBehaviour
         if(test||probe) TestTick(Now-started);
         if(talkTest&&probe)TestTalkAudio();
 #endif
-        if(k==null||sceneHint!=""&&k.hKey.wasPressedThisFrame) return;
+        if(FourKeys(k)||k==null||sceneHint!=""&&k.hKey.wasPressedThisFrame) return;
         if(menu!=""&&menu!="Menu_Unpaused"&&(k.hKey.wasPressedThisFrame||k.bKey.wasPressedThisFrame)){
             announceAt=0;
             if(k.hKey.wasPressedThisFrame)Say(Title(menu)+". Таб и Шифт Таб — выбор. Ввод — подтвердить. Би — прочитать экран."+

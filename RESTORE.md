@@ -58,3 +58,9 @@ grep -F '[rack]' "$run/game.log"
 ```
 
 Check that the tool was equipped, the driver reached the test position and the tool returned to the rack. This diagnostic does not count as a completed wash or a saved visit.
+
+## Checking the four keys through Ryan's first visit
+
+From the canonical root with the game and builds idle, run `bash tests/ryan.sh` without other WASH_ environment variables. The script creates an isolated profile and a unique log under `.wash-runs/`. It builds and signs the test app, records both assembly digests, and runs the keyboard scenario using a fixed 60 Hz game clock. It does not import a slot, seed a level, assign wash progress or skip a visitor. F1 through F4 use the regular dispatcher. Only the diagnostic sends menu confirmations, dialogue advancement and answers. Desktop pointer input is excluded from this keyboard replay.
+
+The test-only patch returns from `NextLevel` immediately after the original `Flags.Save` call for this diagnostic. This preserves the end flags and the next save index while stopping before another visitor can spawn. The normal build check rejects the test callback and driver. Run `python3 -B tests/verify_ryan.py PATH_TO_GAME_LOG` while the matching disposable slot is available to check the exact visit sequence and save again. The three invitations use the native narrator. The verifier requires one busy-to-idle interval per invitation and rejects duplicate prompts. Other speech is logged with synthesis muted. Human listening, physical Fn keys and mouse takeover require a separate manual check.

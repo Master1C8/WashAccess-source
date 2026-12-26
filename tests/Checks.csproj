@@ -5,6 +5,7 @@
     <DefineConstants>$(DefineConstants);TEST_BUILD</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../AssistPress.cs" />
     <Compile Include="../AccessPreferences.cs" />
     <Compile Include="../BreathMotion.cs" />
     <Compile Include="../Reach.cs" />

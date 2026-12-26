@@ -4,6 +4,20 @@
 Запуск, [выбор маяка](README.md#как-выбрать-маяк), клавиши, прохождение
 и сборка описаны в [README](README.md).
 
+## Four primary keys
+
+See the [player guide](README.md#четыре-основные-клавиши), [coverage](COVERAGE.md#four-primary-keys) and [first-visit test](RESTORE.md#checking-the-four-keys-through-ryans-first-visit). This change starts at 62326cd. Testing stops at the save immediately following Ryan's first visit. Older campaign results below do not describe F4 coverage.
+
+The first complete run, `ryan-svHoCdzW`, reached the game's DONE evaluation at 0.80197 clean and 0.19305 foam. The first slot had levelIndex 1 and level_1_complete true. The test DLL was `d614a43c8e248e773ca0a5155838c8b1381411604b6e1314d53c86d22e6fc1a2`. The game sent duplicate invitations during F4 assistance. Both the stop handler and CheckTalk requested the same line. Only CheckTalk now sends the prompt. The stricter verifier rejects the earlier log for duplicate prompts.
+
+The first attempt to check native invitations, `ryan-H5ICnzs7`, lost menu selection before the greeting. The diagnostic waited indefinitely for a selected control and was stopped before entering gameplay. The four keys work without selection. F2 now suggests Tab to restore focus. The test obtains focus through the existing keyboard menu driver.
+
+In `ryan-34ziUZ6u` the native narrator reported one start and one idle transition for each invitation at the window, during the wash and at completion. The durations were 7.89, 4.27 and 4.27 seconds. Both head cues started. The game reached DONE at 0.80461 clean and 0.16137 foam. The save and ordered transitions passed. The diagnostic reported a false wrong-visit failure on the last LateUpdate after saving. Unity still reported Exited but the game had advanced the saved index to 1. The guard now accepts that pair and rejects index 1 in a live visit. The earlier log retains its failure.
+
+The final run `ryan-b3B7w5Tz` passed `bash tests/ryan.sh` on a fresh profile. The virtual keyboard checked the menu guard, manual takeover, choice protection and release of a held F4. The assistant collected and wet the sponge, cleaned, returned it, collected the sprayer and rinsed. The game reached DONE at 0.80035 clean and 0.18605 foam. The test confirmed exactly one narrator interval for each invitation and both positional signals. Ryan's outro, exit gate, Exited, the completion flag and the save at index 1 all occurred before the diagnostic stopped. There was no next visitor. The first-slot bytes matched across all three complete visits. Save SHA-256 `a18b4ac173a8593cefb73fdc0c4e5931052a249995fe6fe8b024c7a2642011bc`. Test DLL SHA-256 `bc3b54e60bfc83d904ab439495d9bd7eb10ad5e39c69ff2f0432b0b7333c3c80`. The game ran offline with a fixed 60 Hz simulation step. The diagnostic advanced lines and answered through separate keys. Only the invitations used native speech.
+
+The normal build passed strict code signature verification and the compiled checks for F1–F4, movement, posture, look, interaction handlers, conversation hooks and absence of the diagnostic driver and stop callback. Player DLL SHA-256 `30ae35a81072201b8fc88d90568246d8d3299ab242b32017c923e3af8fa6553f`. All 99 deterministic checks passed. The original managed DLL retained its reference hash and no player profile was created. Runtime evidence comes from the isolated diagnostic app. Manual testing with a physical keyboard, macOS Fn settings, a mouse, live narration over game audio and independent play by a blind player remains open.
+
 ## Current audit checkpoint
 
 See [repair history](#audit-repair-log), [coverage](COVERAGE.md) and [build recovery](RESTORE.md). The baseline notes below describe older results. The longest checked uninterrupted run saved 13 visits. A protected copy of its slot subsequently reached credits. Keep those two results separate.

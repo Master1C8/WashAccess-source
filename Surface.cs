@@ -374,7 +374,7 @@ public sealed partial class WashAccess
     void Surface(Keyboard k,Vector3 pos,Quaternion rot,ToolModel model){
         if(k.uKey.wasPressedThisFrame){announceRegion=!announceRegion;Say(announceRegion?"Названия областей включены":"Названия областей выключены");}
         if(k.gKey.wasPressedThisFrame){tones=!tones;Say(tones?"Звук поверхности включён":"Звук поверхности выключен");}
-        if(!k.yKey.isPressed){approachPoint=null;radarPoint=null;radarClear=false;lastAdvice="";washPath.until=0;}
+        if(!k.yKey.isPressed&&!Scanning){approachPoint=null;radarPoint=null;radarClear=false;lastAdvice="";washPath.until=0;}
         if(Now<retrySurface||Now<nextBake&&!k.qKey.wasPressedThisFrame&&!k.yKey.wasPressedThisFrame&&
            !(k.yKey.isPressed&&k.oKey.wasPressedThisFrame))return;
         nextBake=Now+.13f;
@@ -414,7 +414,7 @@ public sealed partial class WashAccess
                 SpongeRange(pos,ray,dragon.collider);
                 if(spongeReachable||Now-otherContact<.2f||Now-touched<.2f)surfaceText=spongeRange;
             }
-            bool radar=k!=null&&k.yKey.isPressed;
+            bool radar=Scanning||k!=null&&k.yKey.isPressed;
             Vector3 impact=default;
             bool streamHits=nozzle&&StreamPoint(dragon.collider,out impact);
             if(!radar&&(nozzle?!streamHits:!skin.bounds.IntersectRay(new Ray(pos,ray))))return;

@@ -3,6 +3,7 @@
 // to animate the departure, write its save and return to the next visitor.
 internal sealed class VisitDeadline
 {
+    internal static bool RyanFrame(int level,bool exited)=>level==0||level==1&&exited;
     float limit;
     int phase;
     internal void Reset(){limit=0;phase=0;}
@@ -22,6 +23,7 @@ internal sealed class VisitDeadline
         return elapsed>limit;
     }
 }
+#endif
 // Arrival starts a fresh dwell interval. A blocked or oscillating walk
 // cannot earn more time by revisiting the same distance.
 internal sealed class StationTimer
@@ -37,4 +39,3 @@ internal sealed class StationTimer
         return true;
     }
 }
-#endif

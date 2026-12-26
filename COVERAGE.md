@@ -13,6 +13,16 @@ This register tracks audit repairs from source baseline 5e2edcc. Historical per-
 
 See STATUS.md for artifact identity and limits. Independent operation, intelligibility and actual speaker recognition remain unverified for all rows.
 
+## Four primary keys
+
+The [quick start](README.md#четыре-основные-клавиши) describes the public controls. The [Ryan test](RESTORE.md#checking-the-four-keys-through-ryans-first-visit) exercises the game and a separate save. See [status](STATUS.md#four-primary-keys) for build identities and results.
+
+- **F1** starts with F2, F3 and F4 before describing the active context. Verify the greeting, warning, floor, dialogue and answer selection separately. F1 through F3 share a speech priority that waits for dialogue. A new query replaces a queued one.
+- **F2** reports menu focus, line, choice or world state. On the floor it uses the live visitor, direction, tool and evaluation. At the window check for Ryan and the conversation prompt. After dipping, check both water readings and progress.
+- **F3** and **F4** call the same recommendation function. A tap targets one step. A held key can chain steps until release. A changed target, an unavailable interaction or a manual decision stops execution. Test cancellation during the walk, release before reaching a rack and release during a scrub. The original controller consumes motion, hand and tool input. The game owns all progress and saves.
+- **Conversation** has one notification owner, `CheckTalk`. When another interaction becomes available, F4 stops working on the surface. The player can request F3, then F4 to approach. Pressing F4 over a response must keep focus on that response without submitting it.
+- **Limits** include physical keyboard and mouse checks, listening, stale-target transitions and non-Ryan layouts. Other visitors use local radar guidance for surface work. Special tasks can return manual instructions. The diagnostic does not play any part of a later visit.
+
 ## Held scans
 
 - `scan.bucket.aim` — Hold R, aim under the tap, press Q, then E. World.cs dispatch and placement observed. Check T and return to the tap when empty. See README «Ведро».

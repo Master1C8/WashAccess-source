@@ -101,6 +101,27 @@ hitIL.InsertBefore(startHit,hitIL.Create(OpCodes.Ret));
 // once, on their first visible frame, after all Awake calls have completed.
 game.GetType("IntroSettingsSlider").Methods.Single(m=>m.Name=="OnEnable").Name="Start";
 Inject(yarn,"Yarn.Unity.DialogueRunner","RunLocalisedLine","Line",true);
+// Preserve the original controller, including posture, interaction and cutscene gates.
+var playerUpdate=game.GetType("PlayerController").Methods.Single(m=>m.Name=="Update");
+var controls=playerUpdate.Body.GetILProcessor();
+var motion=playerUpdate.Body.Instructions.Single(i=>i.Operand is MethodReference r&&r.Name=="ReadValue");
+var look=playerUpdate.Body.Instructions.First(i=>i.Operand is MethodReference r&&r.Name=="set_LookInput");
+Instruction Assist(string name)=>controls.Create(OpCodes.Call,game.ImportReference(access.GetType("WashAccess").Methods.Single(m=>m.Name==name)));
+controls.InsertAfter(motion,Assist("AssistMove"));
+controls.InsertBefore(look,Assist("AssistLook"));
+var posture=playerUpdate.Body.Instructions.Single(i=>i.Operand is MethodReference r&&r.Name=="ComputePosture");
+controls.InsertAfter(posture,Assist("AssistPosture"));
+// Only diagnostic builds define this callback. Stop after the game's own save,
+// before NextLevel starts any follow-up scene or spawns another visitor.
+if(access.GetType("WashAccess").Methods.Any(m=>m.Name=="StopAfterRyan")){
+    var next=game.GetType("WalkNWashSceneState").Methods.Single(m=>m.Name=="NextLevel");
+    var save=next.Body.Instructions.Single(i=>i.Operand is MethodReference r&&r.Name=="Save"&&r.DeclaringType.Name=="Flags");
+    var after=save.Next;
+    var finish=next.Body.GetILProcessor();
+    finish.InsertBefore(after,finish.Create(OpCodes.Call,game.ImportReference(access.GetType("WashAccess").Methods.Single(m=>m.Name=="StopAfterRyan"))));
+    finish.InsertBefore(after,finish.Create(OpCodes.Brfalse,after));
+    finish.InsertBefore(after,finish.Create(OpCodes.Ret));
+}
 var delta = game.GetType("MenuManager").Methods.Single(m=>m.Name=="GetMouseDelta");
 var processor = delta.Body.GetILProcessor();
 var ret = delta.Body.Instructions.Single(i=>i.OpCode==OpCodes.Ret);

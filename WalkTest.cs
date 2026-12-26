@@ -333,7 +333,7 @@ public sealed partial class WashAccess
         if(!DemoTick())return;
 #else
         // Under load a fresh profile can take over 105 seconds just to open the gate.
-        float budget=soundTest?240:phoneTest?280:replayEnd?150:shiftTest?(itemLevel>=14?980:530):
+        float budget=fourTest?680:soundTest?240:phoneTest?280:replayEnd?150:shiftTest?(itemLevel>=14?980:530):
             mountTest?(checkDenial?460:350):allPoses||picnicTest?260:itemTest||manualTest?210:poseTest||climbTest?160:105;
         var state=WalkNWashSceneState.GetDragonState();
         int milestone=!campaign?0:state==Step.WalkingToExit?3:state==Step.WaitingOnExitButton?2:done?1:0;
@@ -356,7 +356,8 @@ public sealed partial class WashAccess
         if(demoPaused||demoDone||!demoCheck&&DialogCommands.IsDialogueRunning&&(Busy()||announceAt>0)){moved=Now;}
         else
 #endif
-        if(talkTest&&Busy())moved=Now;
+        if(fourTest)FourTrial(keys);
+        else if(talkTest&&Busy())moved=Now;
         else if(uiTest)MenuTest(keys);
         else if(Now<holdUntil)keys.Add(Key.E);
         else Drive(keys);
