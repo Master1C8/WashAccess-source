@@ -306,6 +306,10 @@ public sealed partial class WashAccess
         departed=done=washed=crossing=tailApproach=onBack=itemsFinished=false;
         station=around=climbPhase=bucketStep=0;
         high=beganWash=maxSoap=0;
+        nextReport=jumpAt=backSince=holdUntil=pressAt=0;
+        approached=reported=reportedProgress=false;
+        radarPoint=null;
+        radarAt=-10;
         landmark=null;
         moved=Now;
         visitStarted=Now-started;

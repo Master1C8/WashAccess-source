@@ -12,7 +12,7 @@ if len(profiles) != 1:
 profile = Path(profiles[0]).resolve()
 if profile.parent != base.resolve() or not re.fullmatch("[0-9a-f]{32}", profile.name):
     sys.exit("Unexpected test profile")
-failure = re.search(r"^.*(?:Exception:|surface unavailable|\[walk\] stuck|Invalid dragon state transition:|\[campaign\] unexpected).*$", log, re.M)
+failure = re.search(r"^.*(?:Exception:|surface unavailable|radar retry scheduled|\[walk\] stuck|Invalid dragon state transition:|\[campaign\] unexpected).*$", log, re.M)
 if failure:
     sys.exit("Unexpected failure in Unity log: " + failure[0])
 campaign = "--campaign" in sys.argv
@@ -98,6 +98,10 @@ for i in indices:
         if offset < 0:
             sys.exit(f"Shift {i+1}: missing checkpoint: {checkpoint.strip()}")
         offset += len(checkpoint)
+    if campaign and i not in (7,9):
+        wash = log[start:offset].partition("[shift] rinsing")[0]
+        if f"[shift] start index={i} water=1.000 " not in wash:
+            sys.exit(f"Shift {i+1}: missing full sponge at wash start")
     if i == 9:
         check_food(log[start:offset])
     if i == 7:
@@ -125,9 +129,12 @@ data = json.loads(save.read_text())
 level = 15 if campaign or ending else index+1
 if not any(entry.get("levelIndex") == level for entry in data):
     sys.exit("Shift not saved")
-if ending:
+if campaign or ending:
     if not any(row.get("id")=="finished_watching_alexander_sex_scene" and row.get("boolValue") for row in data):
         sys.exit("Ending not saved")
+    if campaign:
+        print("OK: 15 ordered visits, final save and credits in one profile")
+        sys.exit(0)
     print("OK: copied save, final dialogue and credits, levelIndex=15")
     sys.exit(0)
 if not campaign and index not in (7,9):

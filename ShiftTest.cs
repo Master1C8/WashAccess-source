@@ -97,6 +97,13 @@ public sealed partial class WashAccess
         new Vector2(-1.7f,2.6f),new Vector2(2,1.5f),new Vector2(2,-1.55f),
         new Vector2(2,0),new Vector2(2.5f,-2.4f),new Vector2(1.8f,2.6f),new Vector2(-1.6f,-2.4f)
     };
+    // Reach the elevated neck in a standing pass and the end of the tail
+    // in a crouch. The ordinary perimeter never approaches either end.
+    static readonly Vector2[] bandageWash=perimeter.Take(4).Concat(new[]{
+        new Vector2(-1.25f,2.85f),new Vector2(-.65f,3.45f),new Vector2(.55f,3.55f),new Vector2(1.4f,2.75f)
+    }).Concat(perimeter.Skip(4)).Concat(new[]{
+        new Vector2(-1.3f,-3.2f),new Vector2(-.85f,-4.05f),new Vector2(.75f,-4.05f)
+    }).ToArray();
     static readonly Vector2[] smallSpots={
         new Vector2(-1.9f,-1.35f),new Vector2(-1.9f,-.3f),new Vector2(-1.7f,0),
         new Vector2(1.9f,2.4f),new Vector2(2.05f,1.7f),new Vector2(1.95f,-.25f),
@@ -158,7 +165,7 @@ public sealed partial class WashAccess
             return false;
         }
         if(step!=Step.WaitingOnBeingWashed||!gotProgress)return false;
-        if(bucketStep==5&&sponge&&(float)water.GetValue(sponge)<.12f&&landmark&&
+        if(bucketStep==5&&sponge&&(float)water.GetValue(sponge)<(campaign&&beganWash==0?1f:.12f)&&landmark&&
             landmark.GetComponent<InteractableWetSponge>() is InteractableWetSponge dip&&dip.bucket.fillAmount<.001f){
             Debug.Log("[shift] refill empty bucket");
             bucketStep=0;landmark=null;moved=Now;
@@ -215,7 +222,9 @@ public sealed partial class WashAccess
             wanted=sponge?"Вернуть: Губка":"Взять: Распылитель";return false;
         }
         if(!sponge&&!rinse)return false;
-        if(sponge&&(float)water.GetValue(sponge)<(itemLevel>0?.12f:.025f)){
+        // A returned sponge retains water across visitors. Start the next
+        // wash from a real dip so the approach and first pass are repeatable.
+        if(sponge&&(float)water.GetValue(sponge)<(campaign&&beganWash==0?1f:itemLevel>0?.12f:.025f)){
             tailApproach=onBack=false;
             wanted="Смочить губку";
             stalled=Now;
@@ -239,7 +248,11 @@ public sealed partial class WashAccess
         Debug.Log($"[shift] bounds {skin.bounds} cam={LookController.GetLookPosition()}");
     }
     void Scrub(List<Key> keys,Vector3 pos,Quaternion rot,ToolModelSponge sponge){
-        if(beganWash==0){beganWash=stalled=Now;ReportMap();}
+        if(beganWash==0){
+            beganWash=stalled=Now;
+            if(sponge)Debug.Log($"[shift] start index={itemLevel} water={(float)water.GetValue(sponge):F3} pos={pos}");
+            ReportMap();
+        }
         bool rinse=!sponge;
         bool back=!rinse&&(itemLevel switch {
             5=>clean<.63f,8=>clean<.15f&&Now-beganWash<60,11=>clean<.57f,14=>clean<.18f&&Now-beganWash<110,_=>false
@@ -250,7 +263,7 @@ public sealed partial class WashAccess
         if(progress>high+.004f){high=progress;stalled=Now;}
         var route=(itemLevel,rinse) switch {
             (0,_)=>stops,(2,false)=>smallSpots,(3,false) or (6,false)=>markers,(3,true) or (6,true)=>stops,
-            (5,false)=>upperBody,(8,false)=>faceAndLegs,(11,false)=>neck,(14,false)=>lastWash,
+            (4,false)=>bandageWash,(5,false)=>upperBody,(8,false)=>faceAndLegs,(11,false)=>neck,(14,false)=>lastWash,
             (10,_)=>front,(12,false)=>markers,(12,true)=>stops,_=>perimeter
         };
         var stop=route[station];
@@ -266,8 +279,8 @@ public sealed partial class WashAccess
             moving=false;
         if(moving)MoveTo(keys,travel,rot);
         bool mixed=route==faceAndLegs||route==lastWash;
-        bool head=(route==neck||mixed&&(station<neck.Length||station>=21&&station<24))&&!back||route==markers&&station>=10&&station<=12;
-        bool crouch=route==markers?station<10:route==smallSpots?station==0||station==6||station>=8:
+        bool head=route==bandageWash&&station>=4&&station<8||(route==neck||mixed&&(station<neck.Length||station>=21&&station<24))&&!back||route==markers&&station>=10&&station<=12;
+        bool crouch=route==bandageWash?!head:route==markers?station<10:route==smallSpots?station==0||station==6||station>=8:
             mixed?station>=neck.Length&&station<21||station>=24:route==neck?false:route==front?station<3||station>=6:route==upperBody?station<2:!rinse||station%2==0;
         if(crouch&&!back&&(!moving||travel.magnitude<1.5f||route==lastWash&&travel.magnitude<2.5f))keys.Add(Key.LeftCtrl);
         if((head||route==upperBody&&!crouch)&&!moving&&diff.y>1.1f&&walker&&walker.LinearVelocity.magnitude<.4f&&Now>jumpAt){keys.Add(Key.Space);jumpAt=Now+1.1f;}
@@ -279,7 +292,7 @@ public sealed partial class WashAccess
             yaw=Mathf.Atan2(v.x,v.z)*Mathf.Rad2Deg+Mathf.Sin(5*Now)*13;
             pitch=-Mathf.Asin(v.normalized.y)*Mathf.Rad2Deg+Mathf.Cos(3*Now)*12;
         }
-        if(!rinse&&(route==smallSpots||route==markers||route==upperBody||route==front||route==neck||mixed)&&diff.magnitude<2.1f){
+        if(!rinse&&(route==bandageWash||route==smallSpots||route==markers||route==upperBody||route==front||route==neck||mixed)&&diff.magnitude<2.1f){
             yaw+=Mathf.Sin(7*Now)*9;pitch+=Mathf.Cos(5*Now)*9;
         }
         if(Mathf.Abs(yaw)>2)keys.Add(yaw>0?Key.L:Key.J);

@@ -560,3 +560,6 @@ Test DLL SHA-256 08f2a51ce83667e260beb88d0d4c4ce946c23f4a7da38c4d9ff1e9361de29b9
 
 ### 05 Conversation availability
 Test DLL SHA-256 3cbadc4727511bd5badd0563fa73ebd321c70e3abd2c39342743a0fe5e5d0f1d. The notification reads the same available-dialogue condition as the game and leaves the chosen navigation target intact. Four latch assertions passed along with the speech checks. Look for `[talk] available done=False playing=True` before completion. Mixer output and player recognition remain open.
+
+### 06 Continuous-run experiment
+Run `bash campaign.sh` from an idle checkout. Each run records revision, source and binary checksums, a distinct Unity log and verification output in a unique directory under .wash-runs. Only the mechanics driver uses internal state and test routes. The historical fifth visit started at 66% sponge water and left dense stains near the neck and tail. The experiment resets transient driver state, refills at the bucket before the first pass and varies approach and height on that visit. Watchdogs and game success thresholds remain unchanged. The verifier now also requires full water on entry to each wash and the ending flag in the same save. Direct historical shift-4.log passed its separate single-visit check. The legacy incomplete campaign lacks the new start records.
