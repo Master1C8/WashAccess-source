@@ -21,7 +21,7 @@ def prepare(folder,work,lesson):
     assert any(np.std(samples[j:j+block,0]-samples[j:j+block,1])>.0001 for j in range(0,len(samples),block))
     gains=np.clip(.048/np.maximum(.0001,rms),.6,12)
     gains=np.convolve(np.pad(gains,(2,2),mode='edge'),np.array([1,2,4,2,1])/10,'valid')
-    game=np.memmap(work/'game.f32',dtype='<f4',mode='w+',shape=(length,2))
+    game=np.memmap(work/'continuous.f32',dtype='<f4',mode='w+',shape=(length,2))
     indices=(np.arange(len(rms))+.5)*block
     for j in range(0,len(samples),RATE*8):
         buf=samples[j:j+RATE*8]
@@ -30,7 +30,24 @@ def prepare(folder,work,lesson):
     game[:4800]*=np.linspace(0,1,4800)[:,None]
     game[len(samples)-19200:len(samples)]*=np.linspace(1,0,19200)[:,None]
     game.flush()
-    return game
+    paced=np.memmap(work/'game.f32',dtype='<f4',mode='w+',shape=(length,2))
+    # The edit adds whole frames without stretching any source audio. Gently
+    # close and reopen both channels at each reading pause.
+    pos=dest=0
+    for frame,added in lesson.holds+[(lesson.frames,0)]:
+        stop=min(frame*(RATE//24),len(samples))
+        size=stop-pos
+        assert size>=0
+        paced[dest:dest+size]=game[pos:stop]
+        ramp=min(size//2,4800)
+        if ramp:
+            paced[dest:dest+ramp]*=np.linspace(0,1,ramp)[:,None]
+            paced[dest+size-ramp:dest+size]*=np.linspace(1,0,ramp)[:,None]
+        pos=stop
+        dest+=size+added*(RATE//24)
+    assert pos==len(samples) and abs(dest-lesson.rawframes*RATE//24)<2048
+    paced.flush()
+    return paced
 
 def render_mix(work,cues,game,edition):
     mix=np.memmap(work/(edition+'.f32'),dtype='<f4',mode='w+',shape=game.shape)
@@ -77,6 +94,10 @@ def captions(lesson,spoken):
         else:
             result.append((at,at+1.25,'['+label+']'))
     result.sort()
+    # Keep optional closed captions on screen between related short phrases.
+    for i,(a,b,text) in enumerate(result):
+        limit=result[i+1][0] if i+1<len(result) else lesson.duration
+        result[i]=(a,min(limit,max(b+1.2,a+3.6)),text)
     for i,(a,b,_) in enumerate(result):
         assert 0<=a<b<=lesson.duration and (i==0 or result[i-1][1]<=a),result[max(0,i-1):i+1]
     return result
@@ -87,9 +108,10 @@ def make_audio(folder,work,lesson,cues,titles):
     for at,end,role,text,voice,key in cues:
         timings.append(dict(start=at,end=end,role=role,text=text,key=key,
                        response=None if key is None else key-end))
+    (work/'pacing.json').write_text(json.dumps(dict(holds=lesson.holds,panels=lesson.panels),indent=2))
     (work/'timing.json').write_text(json.dumps(timings,ensure_ascii=False,indent=2))
     meta=[';FFMETADATA1','title=WashAccess — First shift with Ryan',
-          'comment=Scripted keyboard input. Edited English speech. Illustrative visual simulations.']
+          'comment=Scripted keyboard input. English dialogue and replies. Reading pauses. Illustrative visual simulations.']
     assert [i for at,i in lesson.chapters.events]==list(range(len(titles)))
     for i,(at,step) in enumerate(lesson.chapters.events):
         end=lesson.chapters.times[i+1] if i+1<len(titles) else lesson.duration
@@ -106,7 +128,7 @@ def make_audio(folder,work,lesson,cues,titles):
 
 def package(work,dest):
     dest.mkdir(parents=True,exist_ok=True)
-    for edition,name,voice in [('guide','Без диктора','English guide'),('narrated','С диктором','English guide and commentary')]:
+    for edition,name,voice in [('guide','Без диктора','Dialogue, replies and guide'),('narrated','С диктором','Dialogue, replies, guide and commentary')]:
         target=dest/(name+'.mp4')
         if target.exists():raise FileExistsError(target)
         # FFmpeg 9 can infer a 192 MHz movie clock from the other tracks.
