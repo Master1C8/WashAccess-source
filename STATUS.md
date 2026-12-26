@@ -551,3 +551,6 @@ Private Master1C8/WashAccess-source main 5e2edcc. Verified 68 remote file hashes
 
 ### 02 Speech arbitration
 Run `dotnet run --project tests` for deterministic priority and stale-focus checks. All 12 assertions passed. Test DLL SHA-256 02af78c9dc6428c62a3fdb41ab2eb7d7db22ef28315e3858f3e91cf673008c25. WASH_PROBE=1 WASH_CAST=1 with the test build showed roles 1, 2 and 3 busy then idle and closed the dialogue (cast-01.log). This observes backend status. Listening and real-time warning interruption still need a player check.
+
+### 03 Simultaneous scan and query
+Test DLL SHA-256 4eeecf6baa5fa598f3560ab3969a50d69aad767747309de1755242622072727d. Run `bash bucket.sh "$PWD/.wash-runs/bucket-new.log"` with a fresh path. First diagnostic run stopped at WalkingToWindow before any bucket action. The dedicated bucket build reached all five places, dispatched R+Q, reported the aimed socket before actual placement, filled and carried the bucket and wetted the sponge. The observer initially ended at a pre-input ready marker. Checking through actual placement passes bucket-02.log and rejects the same trace without the R+Q dispatch. Synthesizer disabled for this run.

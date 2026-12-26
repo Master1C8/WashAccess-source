@@ -16,6 +16,8 @@ public sealed partial class WashAccess
     static readonly bool campaign=Environment.GetEnvironmentVariable("WASH_CAMPAIGN")=="1";
     static readonly bool bucketTest=Environment.GetEnvironmentVariable("WASH_BUCKET")=="1";
     static readonly bool spongeTest=Environment.GetEnvironmentVariable("WASH_SPONGE")=="1";
+    bool askedBucketTarget;
+    float nextArrivalReport;
     bool ranDry,askedContact,askedReach;
     bool askedForecast,askedSplash;
     static readonly bool stoolTest=Environment.GetEnvironmentVariable("WASH_STOOL")=="1";
@@ -411,6 +413,11 @@ public sealed partial class WashAccess
             if(!landmark||!landmark.GetComponent<InteractablePhone>()){Tap(keys,Key.Quote);moved=Now;return;}
         }
         var step=WalkNWashSceneState.GetDragonState();
+        if((campaign||bucketTest)&&step==Step.WalkingToWindow&&Now>=nextArrivalReport){
+            nextArrivalReport=Now+5;
+            var actor=FindFirstObjectByType<DragonCharacterController>();
+            if(actor)Debug.Log($"[arrival] t={Time.time:F1} pos={actor.dragonAnimator.transform.position} scale={Time.timeScale} fps={1/Time.unscaledDeltaTime:F1}");
+        }
 #if MOVIE_BUILD
         if(step==Step.WaitingOnBeingWashed&&!recording)StartCoroutine(RecordGame());
         if(legMovie&&recording&&Now<movieWait){moved=Now;return;}
@@ -804,6 +811,12 @@ public sealed partial class WashAccess
             if(Mathf.Abs(v)>2)keys.Add(v>0?Key.K:Key.I);
             if(Mathf.Abs(h)<10)keys.Add(Key.LeftAlt);
             if(Interactable.GetCachedInteractable()==heardPlace){
+                if(bucketTest&&!askedBucketTarget){
+                    askedBucketTarget=true;
+                    keys.Add(Key.Q);
+                    Debug.Log("[bucket] query while holding R");
+                    return;
+                }
                 if(bucketTest)Debug.Log($"[bucket] ready {PlaceName(heardPlace)}");
                 Tap(keys,Key.E);
             }else if(Mathf.Abs(h)<18&&delta.magnitude>1.3f)keys.Add(Key.W);

@@ -299,6 +299,20 @@ public sealed partial class WashAccess
         else if(k.fKey.wasPressedThisFrame)Say(Obstacles(pos,rot));
         else if(k.tKey.wasPressedThisFrame) Say(k.shiftKey.isPressed&&!(model is ToolModelBucket)?LocateBucket(pos,rot):ToolStatus(held,model));
         else if(k.pKey.wasPressedThisFrame) Say(TaskHint()+WashReport());
+        else if(k.qKey.wasPressedThisFrame){
+            if(waterRisk&&model is ToolModelSprayer&&!(item is InteractableJukebox)){
+                Say("На пути струи музыкальный автомат. Вас может отбросить");return;
+            }
+            if(Time.time<musicReady&&landmark&&landmark.GetComponent<InteractableJukebox>()){
+                Say(MusicState()+". "+MusicAction());return;
+            }
+#if TEST_BUILD
+            if(bucketTest&&carrying&&k.rKey.isPressed)Debug.Log("[bucket] dispatch R+Q");
+#endif
+            bool rubbing=model is ToolModelSponge&&Now-Math.Max(touched,otherContact)<.2f;
+            bool stream=model is ToolModelSprayer&&(spraying||streamOnBody);
+            Say(rubbing||stream?surfaceText:item?Target(item,pos,rot):stool?"В прицеле нет места для табурета":carrying?"В прицеле нет места для ведра":surfaceText);
+        }
         else if(carrying&&k.rKey.isPressed)ScanPlaces(k,tool,pos,rot,stool);
         else if(held=="Свободные руки"&&basketReady&&k.rKey.isPressed&&(!landmark||k.leftShiftKey.isPressed)){
             landmark=null;
@@ -317,17 +331,6 @@ public sealed partial class WashAccess
             if(k.yKey.isPressed)Say(radarPoint.HasValue&&Now-radarAt<.4f?(radarClear?"":"Попробуйте с другой стороны. ")+AimHint(radarAim):"Нет сигнала радара");
             else if(k.rKey.isPressed&&landmark)Say(AimHint(inv*(Guide(pos)-pos)));
             else Say($"Курс {Mathf.RoundToInt(rot.eulerAngles.y)}. Наклон {Mathf.RoundToInt(-Mathf.DeltaAngle(0,rot.eulerAngles.x))}."+(landmark?markName+". "+Bearing(pos,rot):""));
-        }
-        else if(k.qKey.wasPressedThisFrame){
-            if(waterRisk&&model is ToolModelSprayer&&!(item is InteractableJukebox)){
-                Say("На пути струи музыкальный автомат. Вас может отбросить");return;
-            }
-            if(Time.time<musicReady&&landmark&&landmark.GetComponent<InteractableJukebox>()){
-                Say(MusicState()+". "+MusicAction());return;
-            }
-            bool rubbing=model is ToolModelSponge&&Now-Math.Max(touched,otherContact)<.2f;
-            bool stream=model is ToolModelSprayer&&(spraying||streamOnBody);
-            Say(rubbing||stream?surfaceText:item?Target(item,pos,rot):stool?"В прицеле нет места для табурета":carrying?"В прицеле нет места для ведра":surfaceText);
         }
         else if(k.rKey.wasPressedThisFrame&&!landmark&&held is "Палка" or "Ботинок")ChooseItem(tool,pos,rot,false);
         else if(k.rKey.wasPressedThisFrame&&!landmark) Choose(tool,pos,inv);

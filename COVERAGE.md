@@ -12,3 +12,8 @@ This register tracks audit repairs from source baseline 5e2edcc. Historical per-
 | speech.choice | Change focus during a line | Tab or Shift+Tab | Latest choice after line, leave to discard | WashAccess, SpeechQueue | Разговор с драконом | Queue test only |
 
 See STATUS.md for artifact identity and limits. Independent operation, intelligibility and actual speaker recognition remain unverified for all rows.
+
+## Held scans
+
+- `scan.bucket.aim` — Hold R, aim under the tap, press Q, then E. World.cs dispatch and placement observed. Check T and return to the tap when empty. See README «Ведро».
+- `scan.stool.aim`, `scan.food.aim`, `scan.bandage.aim`, `scan.debris.aim`, `scan.boot.aim`, `scan.crate.aim` — Same early Q branch before scanning. Runtime checks for these variants remain open.
