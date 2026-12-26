@@ -31,3 +31,10 @@ Check(q.Next(1,true)==null&&q.Next(15,false)?.Text=="choice","latest choice afte
 q.Post("closed",5,Cue.Focus,16);
 q.Forget(Cue.Focus);
 Check(!q.Pending,"closed menu");
+q.Post("retry",1,Cue.Dialogue,20);
+var failed=q.Next(20,false);
+q.Retry(failed);
+Check(q.Next(21,false)==failed,"retain role and text on retry");
+q.Post("old target",0,Cue.Hint,22);
+q.Retry(q.Next(22,false));
+Check(q.Next(24,false)==null,"stale target expires during retry");

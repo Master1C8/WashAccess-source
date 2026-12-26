@@ -72,7 +72,12 @@ int speak(const char *utf8,int role){
     [synth stopSpeakingAtBoundary:AVSpeechBoundaryImmediate];
     if(!*utf8)return 1;
     NSString *text=[NSString stringWithUTF8String:utf8];
-    if(role==0||([locale isEqual:@"ru"]&&role==6))return narrator(text);
+    if(role==0||([locale isEqual:@"ru"]&&role==6)){
+        if(narrator(text))return 1;
+        voice=nil;
+        NSLog(@"[WA] narrator unavailable, trying system speech");
+        return systemSpeech(utterance(@"ru",text,role));
+    }
     BOOL neural=[locale isEqual:@"ru"]&&role>=1&&role<=3;
     AVSpeechUtterance *line=utterance(locale,text,role);
     if(!neural&&line)return systemSpeech(line);
@@ -85,7 +90,11 @@ int speak(const char *utf8,int role){
                 if(ticket!=generation)return;
                 preparing=NO;
                 audio=wav?[[AVAudioPlayer alloc] initWithData:wav error:nil]:nil;
-                if(![audio play]&&!systemSpeech(line))NSLog(@"[WA] No voice for %@",locale);
+                if(![audio play]&&!systemSpeech(line)){
+                    NSLog(@"[WA] Using default voice for %@",locale);
+                    if(!systemSpeech([AVSpeechUtterance speechUtteranceWithString:text]))
+                        NSLog(@"[WA] No voice for %@",locale);
+                }
             });
         }
     });

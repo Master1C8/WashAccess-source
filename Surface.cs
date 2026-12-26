@@ -26,7 +26,30 @@ public sealed partial class WashAccess
     Vector2[] uv;
     Color32[] pixels;
     int width,height;
-    bool reading,disabled,tones=true;
+    bool reading,tones=true;
+    int readGeneration,maskFailures;
+    float readDeadline,retrySurface,lastMask;
+    void InvalidateSurface(){
+        ++readGeneration;
+        reading=mapped=sparseDirt=radarClear=false;
+        pixels=null;indices=null;uv=null;
+        radarPoint=null;radarAim=default;radarAt=textureAt=-10;
+        touched=otherContact=-10;
+        width=height=rubTexture=0;
+        region=spokenRegion="";
+        dirtSamples.Clear();candidates.Clear();
+        if(surface)surface.volume=0;
+        surfaceText="Вне тела";
+    }
+    void SurfaceFault(string reason){
+        InvalidateSurface();
+        retrySurface=Now+Math.Min(8,1<<Math.Min(3,maskFailures++));
+        surfaceText="Радар временно недоступен. Повторяю проверку";
+        if(maskFailures==1){
+            Debug.LogWarning("[WA] radar retry scheduled "+reason);
+            Say(surfaceText,0,Cue.Action);
+        }
+    }
     bool announceRegion=true;
     string spokenRegion="",region="";
     float regionSince;
@@ -185,6 +208,7 @@ public sealed partial class WashAccess
         touched=Now;contact=point;
     }
     void OnDestroy(){
+        ++readGeneration;
 #if DEMO_BUILD
         ReleaseCapture();
         foreach(var maskTexture in masks)if(maskTexture)Destroy(maskTexture);
@@ -203,7 +227,11 @@ public sealed partial class WashAccess
         if(tapSound)Destroy(tapSound);
     }
     void ReadMask(){
+        if(reading&&Now>readDeadline){SurfaceFault("readback timeout");return;}
         if(reading||Now<nextRead)return;
+        // A dialogue, pause or loss of focus can suspend sampling for minutes.
+        // Discard the old map, but try a fresh read immediately on return.
+        if(pixels!=null&&Now-lastMask>2)InvalidateSurface();
         nextRead=Now+.25f;
         var state=scene.GetValue(null);
         if(state==null)return;
@@ -230,16 +258,35 @@ public sealed partial class WashAccess
         int mip=0;
         while((rt.width>>mip)>512&&mip+1<rt.mipmapCount)mip++;
         var owner=skin;
+        int ticket=++readGeneration;
         reading=true;
+        readDeadline=Now+2;
         AsyncGPUReadback.Request(rt,mip,TextureFormat.RGBA32,r=>{
+            if(!this||ticket!=readGeneration)return;
             reading=false;
-            if(r.hasError||!owner||skin!=owner)return;
+            if(!owner||skin!=owner)return;
+            try{
+#if TEST_BUILD
+            if(recoveryTest&&!faultRadar&&pixels!=null){
+                faultRadar=true;
+                SurfaceFault("injected readback error");
+                Debug.Log($"[recovery] pixels={pixels!=null} target={radarPoint.HasValue} reading={reading} mapped={mapped}");
+                return;
+            }
+#endif
+            if(r.hasError){SurfaceFault("GPU readback");return;}
             var data=r.GetData<Color32>();
             width=r.width;height=r.height;
-            if(data.Length!=width*height){pixels=null;return;}
+            if(data.Length==0||data.Length!=width*height){SurfaceFault("mask size");return;}
             if(pixels==null||pixels.Length!=data.Length)pixels=new Color32[data.Length];
             data.CopyTo(pixels);
             if(!mapped&&indices!=null&&uv!=null&&uv.Length==vertices.Count)MapStains();
+            lastMask=Now;
+            if(maskFailures>0){
+                Debug.Log("[WA] radar recovered");
+                Say("Радар снова работает",0,Cue.Action);
+                maskFailures=0;
+            }
 #if TEST_BUILD
             if(probe){
                 int dirty=0,foam=0,baseCount=0;
@@ -247,6 +294,7 @@ public sealed partial class WashAccess
                 Debug.Log($"[WA] mask initial={rt==initial} dirty={dirty} soap={foam} base={baseCount}");
             }
 #endif
+            }catch(Exception e){SurfaceFault(e.Message);}
         });
     }
     // Intersect the deformed mesh directly; never add colliders to the game.
@@ -293,18 +341,26 @@ public sealed partial class WashAccess
     void Surface(Keyboard k,Vector3 pos,Quaternion rot,ToolModel model){
         if(k.uKey.wasPressedThisFrame){announceRegion=!announceRegion;Say(announceRegion?"Названия областей включены":"Названия областей выключены");}
         if(k.gKey.wasPressedThisFrame){tones=!tones;Say(tones?"Звук поверхности включён":"Звук поверхности выключен");}
-        if(disabled||Now<nextBake&&!k.qKey.wasPressedThisFrame)return;
+        if(Now<retrySurface||Now<nextBake&&!k.qKey.wasPressedThisFrame)return;
         nextBake=Now+.13f;
         surfaceText="Вне тела";
         surface.volume=0;
         try{
-            if(!WalkNWashSceneState.TryGetActiveDragon(out var dragon)||!dragon.skin||!dragon.skin.enabled||!dragon.skin.gameObject.activeInHierarchy)return;
+            if(!WalkNWashSceneState.TryGetActiveDragon(out var dragon)||!dragon.skin||!dragon.skin.enabled||!dragon.skin.gameObject.activeInHierarchy){
+                if(!ReferenceEquals(skin,null)){InvalidateSurface();skin=null;}
+                return;
+            }
             surfaceFrame=dragon.collider?dragon.collider.transform:dragon.skin.transform;
             if(skin!=dragon.skin){
-                skin=dragon.skin; pixels=null; indices=null; bones=skin.bones;
-                dirtSamples.Clear();sparseDirt=mapped=false;
+                InvalidateSurface();
+                skin=dragon.skin;bones=skin.bones;
+                nextRead=0;
             }
             ReadMask();
+            if(maskFailures>0){
+                surfaceText="Радар временно недоступен. Повторяю проверку";
+                return;
+            }
             Vector2 aim=model is ToolModelScreenMovable?(Vector2)offset.GetValue(model):Vector2.zero;
             if(model is ToolModelSprayer sprayer){
                 sprayEmitter=spraySource?.GetValue(sprayer) as WalkNWashSplineSprayer;
@@ -363,6 +419,6 @@ public sealed partial class WashAccess
                 surface.volume=rubbing||streamOnBody?.12f:sponge&&!spongeReachable?.022f:.055f;
                 if(!surface.isPlaying)surface.Play();
             }
-        }catch(Exception ex){disabled=true;Debug.LogWarning("[WA] surface unavailable "+ex);}
+        }catch(Exception ex){SurfaceFault(ex.Message);}
     }
 }

@@ -55,7 +55,12 @@ public sealed partial class WashAccess : MonoBehaviour
     static readonly System.Reflection.MethodInfo displayText=typeof(LocalizedLine).Assembly
         .GetType("Yarn.Unity.VnSpeakerDisplay")?.GetMethod("GetInlineText",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Static);
     static readonly SpeechQueue speech=new SpeechQueue();
-    static bool voiceFailed;
+    static float voiceRetry;
+    static int voiceFailures;
+#if TEST_BUILD
+    static readonly bool recoveryTest=Environment.GetEnvironmentVariable("WASH_RECOVERY")=="1";
+    static bool faultVoice,faultRadar;
+#endif
     static float Now=>Time.realtimeSinceStartup;
     static readonly string profile=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Personal),
         "Library","Application Support",demo?"org.washaccess.demo/"+Guid.NewGuid().ToString("N"):test||probe?"org.washaccess.test/"+Guid.NewGuid().ToString("N"):"org.washaccess.prototype");
@@ -90,26 +95,45 @@ public sealed partial class WashAccess : MonoBehaviour
             if(s!=""){lastSpeech=s;lastRole=role;}
             return;
         }
-        if(s==""){if(!voiceFailed)try{speak("",0);}catch(Exception e){voiceFailed=true;Debug.LogWarning(e);}return;}
+        if(s==""){
+            try{speak("",0);}catch(Exception e){VoiceFault(e);}
+            return;
+        }
         speech.Post(s,role,kind,Now);
         PumpSpeech();
     }
-    static bool Busy(){
-        if(voiceFailed)return false;
-        if(speech.Pending)return true;
+    static void VoiceFault(Exception error){
+        voiceRetry=Now+Math.Min(8,1<<Math.Min(3,voiceFailures++));
+        if(voiceFailures==1)Debug.LogWarning("[WA] speech retry scheduled "+error.Message);
+    }
+    static bool Playing(){
         if(speech.Current==null)return false;
         try{return speaking()!=0;}
-        catch(Exception e){voiceFailed=true;Debug.LogWarning(e);return false;}
+        catch(Exception e){VoiceFault(e);return false;}
     }
+    static bool Busy()=>speech.Pending||Now>=voiceRetry&&Playing();
     static void PumpSpeech(){
-        if(voiceFailed||!speech.Pending)return;
+        if(!speech.Pending||Now<voiceRetry)return;
+        bool playing=Playing();
+        if(Now<voiceRetry)return;
+        var line=speech.Next(Now,playing);
+        if(line==null)return;
         try {
-            var line=speech.Next(Now,speech.Current!=null&&speaking()!=0);
-            if(line==null)return;
-            if(speak(line.Text,line.Role)==0){Debug.LogWarning("[WA] speech failed");return;}
+#if TEST_BUILD
+            if(recoveryTest&&!faultVoice){
+                faultVoice=true;
+                throw new InvalidOperationException("injected voice failure");
+            }
+#endif
+            if(speak(line.Text,line.Role)==0)throw new InvalidOperationException("voice rejected line");
             speech.Started(line);
             lastSpeech=line.Text;lastRole=line.Role;
-        }catch(Exception e){voiceFailed=true;Debug.LogWarning(e);}
+            if(voiceFailures>0)Debug.Log("[WA] speech recovered");
+            voiceFailures=0;
+        }catch(Exception e){
+            VoiceFault(e);
+            speech.Retry(line);
+        }
     }
     public static void Line(LocalizedLine line){
         if(line==null) return;

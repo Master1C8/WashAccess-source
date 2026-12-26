@@ -43,5 +43,6 @@ internal sealed class SpeechQueue
         waiting.Remove(next);
         return next;
     }
+    internal void Retry(Line line)=>waiting.Insert(0,line);
     internal void Started(Line line){Current=Last=line;}
 }

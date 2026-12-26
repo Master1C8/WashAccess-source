@@ -17,3 +17,8 @@ See STATUS.md for artifact identity and limits. Independent operation, intelligi
 
 - `scan.bucket.aim` — Hold R, aim under the tap, press Q, then E. World.cs dispatch and placement observed. Check T and return to the tap when empty. See README «Ведро».
 - `scan.stool.aim`, `scan.food.aim`, `scan.bandage.aim`, `scan.debris.aim`, `scan.boot.aim`, `scan.crate.aim` — Same early Q branch before scanning. Runtime checks for these variants remain open.
+
+## Recovery
+
+- `radar.readback` — Invalidate the old target and stop the surface tone on a failed read. Retry with bounded backoff. A healthy frame after a dialogue refreshes the map silently. Injected failure and recovery passed. Physical GPU failure unrun.
+- `speech.retry` — Keep the original role and retry a rejected line. X cancels pending retries. Injected first failure followed by native busy and idle passed. Missing native library and listener comprehension unrun.

@@ -554,3 +554,6 @@ Run `dotnet run --project tests` for deterministic priority and stale-focus chec
 
 ### 03 Simultaneous scan and query
 Test DLL SHA-256 4eeecf6baa5fa598f3560ab3969a50d69aad767747309de1755242622072727d. Run `bash bucket.sh "$PWD/.wash-runs/bucket-new.log"` with a fresh path. First diagnostic run stopped at WalkingToWindow before any bucket action. The dedicated bucket build reached all five places, dispatched R+Q, reported the aimed socket before actual placement, filled and carried the bucket and wetted the sponge. The observer initially ended at a pre-input ready marker. Checking through actual placement passes bucket-02.log and rejects the same trace without the R+Q dispatch. Synthesizer disabled for this run.
+
+### 04 Recovery
+Test DLL SHA-256 08f2a51ce83667e260beb88d0d4c4ce946c23f4a7da38c4d9ff1e9361de29b93. Build with `bash build.sh --test`. Run the test executable with WASH_PROBE=1 WASH_CAST=1 WASH_RECOVERY=1 and a unique -logFile path. Check with `python3 -B tests/verify_recovery.py LOG`. The first run detected an extra warning on return from dialogue. After separating suspended sampling from a failed read, recovery-02.log passed both injected faults, renewed readback, the three native speech busy/idle pairs and dialogue exit. These are test-only faults, without removing models or changing the audio device.
