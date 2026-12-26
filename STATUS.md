@@ -729,3 +729,21 @@ df84234, campaign-6VlVCzip, DLL a9a379729da368ecdaa1f0ae77bea8f2c8c9169675126929
 
 ### 06.10 Travel time
 dd6a2ee, campaign-fzhBA9Xs. Thirteen consecutive departures again. In the fourteenth, wall time advanced faster than simulation time. The driver abandoned stops before reaching them and timed out at 0.6107. Measure station dwell in game time, restart it on measurable distance reduction and once on arrival. Keep absolute wall limits. Approach the inner legs from the open side that produced actual progress in campaign-6VlVCzip.
+
+### Censored English lessons for Discord
+
+The [rebuild procedure](RESTORE.md#censored-discord-copies) produces separate MP4s in `Discord/Censored`. The opaque blocks track selected areas during scrubbing and rinsing in all six views. The masks include a margin for camera motion and can also cover nearby detail or part of the in-game progress bar. They stay inside the views, clear of the key guide and lower speech panel.
+
+| File | Bytes | Frames with masks | Mask interiors checked | SHA-256 |
+| --- | ---: | ---: | ---: | --- |
+| 01 | 92,025,465 | 1,773 | 10,638 | `16d2df0c2f5b5f5eb73e4d82cd471ff91155cb87219f37cf603ebde64a1c0f13` |
+| 02 | 94,956,092 | 1,579 | 9,474 | `51b183311c40c0841120920ac687535ef0ad7a5da1618c1ccc4cc7cd410281b2` |
+
+Both MP4s passed full decoding with FFmpeg 9.1 on macOS. Audio payload hashes match the Discord copies. English captions, timing, 13 and 14 chapters, 24 fps and all 16,644 and 28,613 frames were retained. The decoded mask checks covered every scheduled rectangle. The maximum mean absolute luma error inside any block was 0.21 on the 8-bit scale. The brightness view was clear immediately before and after all 17 intervals. Visual sampling covered 32 frames across both deliveries, including quick turns and pauses. This was a spot check of coverage. No Discord upload or playback test was performed.
+
+Review used uncropped quality-80 WebP copies with a maximum edge of 1280 pixels. Source PNG sheet SHA-256 values follow.
+
+- Recording overview and angles — `d3dc1775b1da23ef4c16bc640ab2cedd759902f79fbc990fe54d189f300f3abf`, `43eceb40514081864dd6a21a96a071831acd484d02bb441e3b05c6d1f145a668`
+- Close views — `b9c655b7021ff49c59d1f82584dc73e2c2ccbb543f71483fb2df7ddfe241ba27`
+- Tracking samples — `8b33ae0b1c340cdb91c2855adc5ff3086869a2adc91af0ff758548907759d312`, `55751160d81439532c2fe065c46d00b3a9ea7fc24eac0778969545f4d5f74e68`
+- Delivery sheet — `8288636bcad85e87fdb6f3f5e3ebf5ed1a8f263bbe3aba0888595a02ff112145`, WebP `35ae52a35d95be64b40e6c11737decb9cf385ca058f0686e8a3c29f1e180f818`. The two full views were sampled at 532 and 1029 seconds. The other samples use game tile bounds x=489 y=100 w=462 h=260 in 01 and x=408 y=84 w=385 h=216 in 02.

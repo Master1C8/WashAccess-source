@@ -94,3 +94,27 @@ for name in '01 — Assisted — F1 to F4.mp4' '02 — Manual — F2 and F3.mp4'
     python3 -B tests/verify_discord.py "$folder/$name" "$folder/Discord/$name" || exit 1
 done
 ```
+
+## Censored Discord copies
+
+Use the two exact full-size English recordings and their matching Discord copies identified in [STATUS.md](STATUS.md#discord-versions). The edit is tied to the captured camera movements. The renderer checks all four input hashes across the two runs. A fresh recording or an encode with a different hash requires review before reuse.
+
+Run these commands from the checkout with Python 3.9+, NumPy, FFmpeg with libx264 and ffprobe. No game session is involved.
+
+```bash
+set -e
+folder="Видео/Первая смена с Райаном/Discord"
+for mode in assisted manual; do
+    if [ "$mode" = assisted ]; then
+        name='01 — Assisted — F1 to F4'
+    else
+        name='02 — Manual — F2 and F3'
+    fi
+    python3 -B censor_ryan.py "$mode"
+    python3 -B tests/verify_censored.py "$mode" "$folder/Censored/$name — Censored.mp4"
+done
+```
+
+Each run encodes the original picture and copies the Discord audio, captions and chapters. The renderer runs `tests/verify_discord.py` before linking the file in `Discord/Censored`. This checks the decimal size limit, timing, navigation, subtitles and full decode. Existing files are protected. Outputs are independent, so a failed second run leaves the first one available. The separate mask test verifies the AAC payload and measures the interior of every scheduled block in the decoded video.
+
+The files `tests/ryan_*_masks.txt` use inclusive, zero-based frame numbers at 24 fps. Coordinates are relative to a single 320×180 reference view. Each row specifies an interval, two half-extents and frame-specific center points. The renderer interpolates the center, clips to the game view and projects the same opaque region into all six windows. For a new edit, check the quick turns, stationary holds and edges during both scrubbing and rinsing. Include the first and last masked frames and nearby clear frames. Check the reply text and key panel separately. The numeric test checks placement against the schedule. It cannot find an omitted shot or determine whether the schedule covers all sensitive content.
