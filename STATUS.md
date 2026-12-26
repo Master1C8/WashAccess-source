@@ -584,3 +584,6 @@ a16c219, campaign-3LaDvqnZ, DLL d60aa4e25419d7b584e43814d55fa352abb26c04723197e4
 
 ### 06.7 Continued save
 df84234, campaign-6VlVCzip, DLL a9a379729da368ecdaa1f0ae77bea8f2c8c9169675126929cca546a6e57b4fe7. The copied slot loaded at index 13 with the same 9255 initial dirt pixels. The fourteenth wash reached clean 0.8050 and soap 0.1827. The fifteenth reached clean 0.8004 and soap 0.1996. Both ordered departures, index 15, ending flag and credits passed. The original slot retained its SHA-256. The uninterrupted verifier rejects this log as expected.
+
+### 06.8 Small-patch stability
+969e646, campaign-HrKs6lBG. The third wash stalled at 0.7857. Repeated visits to the same two patches from fixed positions produced no further improvement. After 18 seconds without measurable late progress, vary the approach, stance and sweep size in the mechanics harness. Keep the same wash deadline and completion rules.

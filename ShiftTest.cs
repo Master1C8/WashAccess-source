@@ -9,7 +9,8 @@ using Step=WalkNWashSceneState.DragonState;
 
 public sealed partial class WashAccess
 {
-    float beganWash,nextReport,stalled,high;
+    float beganWash,nextReport,stalled,high,lastGain;
+    bool changeAngle;
     bool departed,registered,finalExitLogged;
     int station;
     int bucketStep;
@@ -263,7 +264,7 @@ public sealed partial class WashAccess
     }
     void Scrub(List<Key> keys,Vector3 pos,Quaternion rot,ToolModelSponge sponge){
         if(beganWash==0){
-            beganWash=stalled=Now;
+            beganWash=stalled=lastGain=Now;changeAngle=false;
             if(sponge)Debug.Log($"[shift] start index={itemLevel} water={(float)water.GetValue(sponge):F3} pos={pos}");
             ReportMap();
         }
@@ -274,7 +275,11 @@ public sealed partial class WashAccess
         if(back&&BackWash(keys,pos,rot,rinse))return;
         keys.Add(Key.Y);
         float progress=rinse?2-soap:clean;
-        if(progress>high+.004f){high=progress;stalled=Now;}
+        if(progress>high+.004f){high=progress;lastGain=stalled=Now;}
+        if(!rinse&&!changeAngle&&clean>.60f&&Now-lastGain>18){
+            changeAngle=true;
+            Debug.Log($"[shift] vary approach after {Now-lastGain:F1}s at {clean:F4}");
+        }
         var route=(itemLevel,rinse) switch {
             (0,false) when clean>.66f=>tailPass,
             (0,_)=>stops,(2,false)=>smallSpots,(3,false) or (6,false)=>markers,(3,true) or (6,true)=>stops,
@@ -282,6 +287,12 @@ public sealed partial class WashAccess
             (13,false)=>innerLegs,(10,_)=>front,(12,false)=>markers,(12,true)=>stops,_=>perimeter
         };
         var stop=route[station];
+        bool vary=changeAngle&&!rinse&&!back;
+        if(vary){
+            // Shift the approach along and across the body on subsequent passes.
+            float phase=(Now-beganWash)*.19f;
+            stop+=new Vector2(.32f*Mathf.Sin(phase),.45f*Mathf.Cos(phase));
+        }
         if(!back&&Mathf.Abs(stop.x)>1.3f&&Cross(keys,pos,rot,stop.x)){stalled=Now;return;}
         if(Now-stalled>(rinse?3.2f:2.25f)){station=(station+1)%route.Length;stalled=Now;return;}
         if(rinse)stop*=1.52f;
@@ -292,11 +303,17 @@ public sealed partial class WashAccess
         bool moving=!back&&travel.magnitude>(route==smallSpots?.32f:route==lastWash?.78f:.55f);
         if(route==lastWash&&station>=27&&moving&&travel.magnitude<2.2f&&diff.magnitude<1.92f&&radarClear&&Now-stalled<1.7f)
             moving=false;
+        if(vary&&radarPoint.HasValue&&radarClear&&diff.magnitude<1.8f&&travel.magnitude<1.4f&&Now-stalled<1.35f)
+            moving=false;
         if(moving)MoveTo(keys,travel,rot);
         bool mixed=route==faceAndLegs||route==lastWash;
         bool head=route==innerLegs&&station>=3&&station<6||route==bandageWash&&station>=4&&station<8||(route==neck||mixed&&(station<neck.Length||station>=21&&station<24))&&!back||route==markers&&station>=10&&station<=12;
         bool crouch=route==bandageWash?!head:route==markers?station<10:route==smallSpots?station==0||station==6||station>=8:
             mixed?station>=neck.Length&&station<21||station>=24:route==neck?false:route==front||route==innerLegs?station<3||station>=6:route==upperBody?station<2:!rinse||station%2==0;
+        if(vary&&radarPoint.HasValue&&!moving){
+            crouch=radarPoint.Value.y<1.6f&&Mathf.Sin((Now-beganWash)*1.7f)>-.3f;
+            head=diff.y>1.1f;
+        }
         if(crouch&&!back&&(route==innerLegs||!moving||travel.magnitude<1.5f||route==lastWash&&travel.magnitude<2.5f))keys.Add(Key.LeftCtrl);
         if((head||route==upperBody&&!crouch)&&!moving&&diff.y>1.1f&&walker&&walker.LinearVelocity.magnitude<.4f&&Now>jumpAt){keys.Add(Key.Space);jumpAt=Now+1.1f;}
         var a=Quaternion.LookRotation(diff).eulerAngles;
@@ -308,7 +325,8 @@ public sealed partial class WashAccess
             pitch=-Mathf.Asin(v.normalized.y)*Mathf.Rad2Deg+Mathf.Cos(3*Now)*12;
         }
         if(!rinse&&(route==innerLegs||route==tailPass||route==bandageWash||route==smallSpots||route==markers||route==upperBody||route==front||route==neck||mixed)&&diff.magnitude<2.1f){
-            yaw+=Mathf.Sin(7*Now)*9;pitch+=Mathf.Cos(5*Now)*9;
+            float amplitude=vary?4:9;
+            yaw+=Mathf.Sin(7*Now)*amplitude;pitch+=Mathf.Cos(5*Now)*amplitude;
         }
         if(Mathf.Abs(yaw)>2)keys.Add(yaw>0?Key.L:Key.J);
         if(Mathf.Abs(pitch)>2)keys.Add(pitch>0?Key.K:Key.I);
