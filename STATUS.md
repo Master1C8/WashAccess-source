@@ -4,9 +4,32 @@
 Запуск, [выбор маяка](README.md#как-выбрать-маяк), клавиши, прохождение
 и сборка описаны в [README](README.md).
 
-## Live English tutorial with Ryan
+## Paired English tutorials with Ryan — 27 December 2026
 
-Use `Видео/Первая смена с Райаном/WashAccess — Live English.mp4`. The two older editions below are historical. The [recovery instructions](RESTORE.md#recording-the-first-shift-tutorial) describe the live workflow.
+The two numbered MP4 files in `Видео/Первая смена с Райаном/` cover awakening through the first save. [Recording instructions](RESTORE.md#recording-the-first-shift-tutorial) and [control checks](COVERAGE.md#paired-tutorials) apply to future lessons. Both runs use isolated saves, scripted keyboard input, original game assets and live stereo speech and effects. Music is muted. These drivers use internal game state for targeting and timing. They do not establish independent blind play.
+
+| Recording | F1 | F2 | F3 | F4 | Assisted steps | Frames at 24 fps | Speech starts |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 01 — Assisted — F1 to F4.mp4 | 1 | 2 | 11 | 10 | 36 | 16,644 | 165 |
+| 02 — Manual — F2 and F3.mp4 | 0 | 2 | 15 | 0 | 0 | 28,613 | 243 |
+
+- In 01 the first held F4 starts at 03:53.250. The first automatic scrub starts at 03:58.042 and the rinse at 08:15.583. The completion invitation comes at 09:35.417.
+- In 02 the radar chapter starts at 04:22.958. Y stays down from 04:33.667 through the Y + O correction at 04:36.417. The bucket chapter starts at 10:08.333 and the rinse at 16:21.583. The completion invitation comes at 17:33.125. The spoken F3 suggestion includes an optional F4 command. It is never pressed.
+- Both visits reached 100% clean and zero foam. All 21 story lines, six answer groups, 11 options and 15 focus readings agree. Each run contains its own cold-water reactions and timed reminders. New events superseded 12 short status or guidance messages in 01 and two in 02. Full prompt text remains available in the captions. Ryan lines, answer readings and invitations passed timing checks. Movement during two cold-water descriptions in 02 was checked separately from dialogue advancement.
+- Both runs stopped at the first save with level index 1. The identical save digest is `a18b4ac173a8593cefb73fdc0c4e5931052a249995fe6fe8b024c7a2642011bc`. Both use gameplay assembly `dd2f42e9a7fa37a441e8fa60243a2961b1df2d0f0ed0df805543f45fea5bdb61`. Recorder assemblies for 01 and 02 are `b1e68ea3e13836e16c2ecd0d8407ff62f3ec508c5014f93ce3a0196af09da473` and `5d573cb8a25c3f703947da36ca7f18d144ed51bd4025d2520fc2886bb770219f`. The rebuilt English player assembly is `076d2d14b698bc9eb0ff4a1265996bb83356f0b3750758ab9e26233fb61aa8be`.
+- The first manual attempt released Y during the hint and repeated it. The first assisted attempt failed after filling the bucket because a projected six-metre waypoint lay inside an obstruction. The revised local search accepts reachable points to either side with forward progress. Tests cover an open side aisle and a sealed wall. The accepted assisted take resumed scrubbing after a refill from a different position. The grid test simulates a blocked projection. The exact earlier position was not replayed. The two rejected recordings remain separate.
+- Both player builds passed signature checks. All 104 unit checks passed. The English formatter reproduced 176 distinct spoken phrases. Physical controls, headphone direction and later shifts remain outside this test.
+
+Delivery checks decoded both complete MP4s, compared stereo to the game mix, verified all chapter labels and times, and checked timed lower panels numerically. Listening samples included the invitation, movement, both reply positions, radar, water and rinsing. At 17:09 and 17:17 in 02, both reaction descriptions finish while Y and spray controls resume. The distinct cold-water lines finish before Period. The visual spot checks used two 1280×720 quality-80 WebP previews of the same layouts from the rejected takes. Original PNG SHA-256 values were `e7b6daa23216d2d3d97cc1c11b0cef7869197018f7b11d65af0bc719baa8cd68` and `f85d22d7127642ba5bd0e2f57469a573e5a96d643c147cdfc7ed894521e1dd07`. These samples do not establish a frame-by-frame human review of the final recordings.
+
+| File | SHA-256 | Chapters | Panels / sampled frames | Peak stereo | Relative squared error |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 01 | `5fecc5897c941cae52fa7d212e054691a6badfbb112c03e9fdea93f5946de164` | 13 | 224 / 451 | 0.816 | 0.000767 |
+| 02 | `3d0316bb34b12241d7786f926d4aa872e1ec1ff95ca54db6fa3d490a23020c4a` | 14 | 370 / 746 | 0.821 | 0.000684 |
+
+## Historical mixed English demonstration
+
+`Видео/Первая смена с Райаном/WashAccess — Live English.mp4` compares two legs within one shift.
 
 On Apple Silicon macOS the recorder used English gameplay assembly `dd2f42e9a7fa37a441e8fa60243a2961b1df2d0f0ed0df805543f45fea5bdb61` and WashAccess `66af31b0ae25bc157332aea64958ece4d4bc43e52e90f3f8d0febfae09b11564`. The player build `87e50fef980c7b9474db5cf4228be26ef093536e60052cbf31395114d23a27bb` excludes the virtual keyboard and recording hooks. A subsequent menu-only formatter correction covers the brightness range before PlayGame. All 101 distinct recorded phrases matched the updated formatter. Other routes may still produce Russian prompts. Hardware controls, headphone localization, independent blind play and later shifts remain untested here.
 

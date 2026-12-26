@@ -102,6 +102,12 @@ Check(Reach.Classify(true,2.4f,2.5f,false)==Access.Ready,"sprayer uses independe
 Check(Reach.Better(Access.Ready,9,Access.Distant,0)&&Reach.Better(Access.Distant,9,Access.Blocked,0)
     &&!Reach.Better(Access.Blocked,0,Access.Ready,9),"reach outranks angular preference");
 var grid=new LocalPath();
+bool Obstacle(int x,int z,int u,int v)=>u<8||Math.Abs(v)>=4&&Math.Abs(z)>=4;
+bool OnHorizon(int x,int z)=>LocalPath.Horizon(6,0,x*.6f,z*.6f);
+Check(!grid.Find(10,0,Obstacle,(x,z)=>(x-10)*(x-10)+z*z<2.78f,out _,out _),"blocked projection has no direct waypoint");
+Check(grid.Find(10,0,Obstacle,OnHorizon,out var dx,out var dz)&&dz!=0&&Obstacle(0,0,dx,dz),"remote route accepts a reachable side aisle");
+Check(!grid.Find(10,0,(x,z,u,v)=>u<8,OnHorizon,out _,out _),"remote route cannot cross a sealed wall");
+Check(!LocalPath.Horizon(6,0,2,6)&&!LocalPath.Horizon(6,0,-6,0),"no sideways or backwards waypoint");
 bool Gap(int x,int z,int u,int v){
     if(Math.Min(x,u)>2||Math.Max(x,u)<2)return true;
     if(x==u)return Math.Min(z,v)>=2;

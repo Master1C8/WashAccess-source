@@ -67,7 +67,7 @@ public sealed partial class WashAccess
         bool Edge(int a,int b,int x,int z)=>Passage(Point(a,b),Point(x,z),floor);
         bool Goal(int x,int z){
             var eye=Point(x,z);
-            if(remote)return (eye-pos-desired).sqrMagnitude<1f;
+            if(remote)return LocalPath.Horizon(desired.x,desired.z,x*GridSize,z*GridSize);
             if(stain)return (target-eye).sqrMagnitude<4.35f&&ProbeStain(eye,target,stain,true)==Access.Ready;
             if(focusTarget)return Reach.InFocusRange((target-eye).magnitude+.2f,false);
             var diff=target-eye;diff.y=0;

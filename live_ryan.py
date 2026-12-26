@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw
 from ryan_video import draw, font, parse, views, tunnel, FPS, RATE
 from ryan_layout import NAVY, WHITE, LIGHT, GOLD, MINT, SKY, PANEL, LINE, MUTED, wrap, paint_plate, encode
 
-OUTPUT = Path('Видео/Первая смена с Райаном/WashAccess — Live English.mp4')
+from tutorial_modes import NAMES, OUTPUT, OUTPUTS, TASKS, mode_of, check_controls, task_chapters
 REPLY = re.compile(r"Reply (\d+) of (\d+)\. (.+)")
 STATES = dict(zip('WaitingToAppear WalkingToWindow WaitingToBeLetIn WaitingOnIntroDialogue WalkingToWash WaitingOnBeingWashed WaitingOnExitButton WalkingToExit Exited'.split(),
     ['Wake up', 'Ryan approaches', 'Meet Ryan', 'At the window', 'Ryan enters', 'Wash Ryan', 'Open the exit gate', 'Ryan leaves', 'Shift complete']))
@@ -50,6 +50,27 @@ def replies(events,partial=False):
     require(partial or not group,'Unconfirmed menu')
     return menus
 
+def check_pacing(events,frames):
+    # Ambient reaction descriptions can accompany continuous work. The
+    # line itself, every reply and invitations still require a response gap.
+    keys=[(t,x) for t,k,x in events if k=='keys' and x]
+    spoken=[(t,x.split(' ',3)) for t,k,x in events if k=='spoken']
+    task=''
+    for i,(t,(role,n,hz,s)) in enumerate(spoken):
+        end=t+int(n)/int(hz)
+        if role not in ('1','5') and not s.startswith(('F2 describes','The dragon','Upper landing','Wash bay')):continue
+        following=spoken[i+1][0] if i+1<len(spoken) else frames/FPS
+        require(following+.001>=end,('Truncated speech',s))
+        if role=='0' and s=='The dragon reacts to the cold water':
+            task=next((x for at,k,x in reversed(events) if at<=t and k=='task'),'')
+            if task=='Rinse':
+                allowed=set('YIJKLWASD')|{'Enter','LeftCtrl','RightShift'}
+                require(all('Y' in key.split(',') and set(key.split(','))<=allowed
+                            for at,key in keys if t<at<end+.65),'Non-rinse input during reaction')
+                continue
+        nextkey=next((at for at,key in keys if at>t),frames/FPS)
+        require(nextkey>=end+.65,('Early input',s,nextkey-t))
+
 def check(take,events,frames):
     log=(take/'game.log').read_text()
     require('[four] saved and stopped levelIndex=1' in log and '[lesson] end frames=' in log,'Incomplete recording')
@@ -66,8 +87,11 @@ def check(take,events,frames):
     require(sorted(int(x.stem) for x in take.glob('0*.jpg'))==list(range(frames)),'Frame gap')
     lines=speech(events)
     require([s for _,_,r,s in lines if r==1]==['Ryan pauses.' if s in ('...','…') else s for _,k,s in events if k=='line'],'Dialogue mismatch')
-    help_line,=[row for row in lines if row[3].startswith('F2 describes')]
-    require(help_line[1]-help_line[0]>42 and all(k in help_line[3] for k in ('F3','F4','W, A, S, D','I, J, K, L','arrow keys','or C','O reports','Enter to yip','Shift T','Escape','Z repeats')),'Short F1')
+    mode=mode_of(events)
+    check_controls(events)
+    if mode!='guided':
+        help_line,=[row for row in lines if row[3].startswith('F2 describes')]
+        require(help_line[1]-help_line[0]>42 and all(k in help_line[3] for k in ('F3','F4','W, A, S, D','I, J, K, L','arrow keys','or C','O reports','Enter to yip','Shift T','Escape','Z repeats')),'Short F1')
     require([x for t,k,x in events if k=='invite']==['window','wash','done'],'Missing invitation')
     require(sum('wants to talk' in s and s.startswith('The dragon') for _,_,_,s in lines)==3,'Missing voiced invitation')
     require(all(any(k=='contact' and x==name for _,k,x in events) for name in ['dragon','kobold']),'Missing contacts')
@@ -76,22 +100,18 @@ def check(take,events,frames):
     menus=replies(events)
     keys=[(t,x) for t,k,x in events if k=='keys' and x]
     require(sum(k=='choice' for _,k,_ in events)==15 and sum(x=='Tab' for t,x in keys)==9,'Unexpected dialogue branch')
-    legs=leg_passes(events)
-    require(legs,'Missing leg comparison')
-    a,b,_,_,_,_=legs
-    manual=[(t,x.split(',')) for t,x in keys if a<=t<b]
-    require(all('F4' not in keys for t,keys in manual),'F4 during manual wash')
-    for combo in [('LeftShift','Y'),('Y','O'),('Y','Enter')]:
-        require(any(set(combo)<=set(keys) for _,keys in manual),combo)
-    require(any(set(keys)&set('IJKL') and 'Enter' in keys for _,keys in manual),'Missing manual strokes')
-    require(any(set(keys)&set('WASD') for _,keys in manual),'Missing manual travel')
-    require(any('Radar.' in text and 'front leg' in text for t,_,_,text in lines if a<=t<b),'No leg announcement')
-    for t,k,x in events:
-        if k!='spoken':continue
-        role,n,hz,s=x.split(' ',3)
-        if role not in ('1','5') and not s.startswith(('F2 describes','The dragon','Upper landing','Wash bay')):continue
-        nextkey=next((at for at,key in keys if at>t),frames/FPS)
-        require(nextkey>=t+int(n)/int(hz)+.65,('Early input',s,nextkey-t))
+    if mode=='mixed':
+        legs=leg_passes(events)
+        require(legs,'Missing leg comparison')
+        a,b,_,_,_,_=legs
+        manual=[(t,x.split(',')) for t,x in keys if a<=t<b]
+        require(all('F4' not in keys for t,keys in manual),'F4 during manual wash')
+        for combo in [('LeftShift','Y'),('Y','O'),('Y','Enter')]:
+            require(any(set(combo)<=set(keys) for _,keys in manual),combo)
+        require(any(set(keys)&set('IJKL') and 'Enter' in keys for _,keys in manual),'Missing manual strokes')
+        require(any(set(keys)&set('WASD') for _,keys in manual),'Missing manual travel')
+        require(any('Radar.' in text and 'front leg' in text for t,_,_,text in lines if a<=t<b),'No leg announcement')
+    check_pacing(events,frames)
     print('Save SHA256',hashlib.sha256(save.read_bytes()).hexdigest())
     print(frames,'frames,',len(lines),'spoken prompts,',sum(r==1 for _,_,r,_ in lines),'Ryan cues,',len(menus),'reply readings')
 
@@ -141,11 +161,13 @@ def cards(events,frames,partial,start_frame=0):
         if a[0]==b[0]=='0' and next_at-at<.95:
             rows[at]=(a[3],'')
             rows[next_at]=(a[3],b[3])
+    mode=mode_of(events)
     comparison=leg_passes(events,partial)
     changes={0:('Wake up','','WashAccess','',None,None,'')}
     manual=False
     auto=False
     last_call=''
+    f4={t:x for t,k,x in events if k=='guide' and x in ('tap','hold')}
     highlight=None
     state='Wake up'
     key=''
@@ -158,6 +180,9 @@ def cards(events,frames,partial,start_frame=0):
         f=round(t*FPS)
         if f>=frames:break
         if k=='state':state=STATES[x]
+        elif k=='task':
+            state=TASKS[x]
+            key=''
         elif k=='leg':
             manual=x=='start'
             if manual:key=''
@@ -176,6 +201,20 @@ def cards(events,frames,partial,start_frame=0):
                 elif 'Enter' in x:key='Y + Enter'
                 elif 'E' in x.split(','):key='E'
                 elif 'Y' in x and key in ('','E'):key='Shift + Y'
+            elif x and mode=='guided':
+                bits=set(x.split(','))
+                # Label the current technique. Do not flash each small turn.
+                if 'Y' in bits:
+                    if 'O' in bits:key='Y + O'
+                    elif 'Enter' in bits:key='Y + Enter'
+                    elif key not in ('Y + O','Y + Enter'):key='Y'
+                elif 'R' in bits:key='R'
+                elif 'N' in bits:key='Shift + N' if 'LeftShift' in bits else 'N'
+                elif len(bits)==1:key=x
+            elif mode=='assisted' and x=='F4':
+                key='Hold F4' if f4.get(t)=='hold' else 'Tap F4'
+            elif mode=='assisted' and key=='Hold F4' and not x:
+                key='Release F4'
             elif x:key=x
             if not manual and not x and highlight and highlight[0]=='Automatic wash':highlight=None
             if key=='Enter' and menu:
@@ -203,13 +242,13 @@ def cards(events,frames,partial,start_frame=0):
         d=ImageDraw.Draw(img)
         d.line((22,14,1898,14),fill=LINE,width=3)
         if highlight:
-            mode,leg=highlight
-            tone=GOLD if mode=='Manual wash' else MINT
-            draw(d,26,66,mode,46,tone,True)
+            method,leg=highlight
+            tone=GOLD if method=='Manual wash' else MINT
+            draw(d,26,66,method,46,tone,True)
             draw(d,480,66,leg,44,WHITE,True)
         else:draw(d,26,66,state,46,WHITE,True)
         if key:
-            draw(d,1650,66,'Controls' if highlight else 'Last key',32,MUTED,anchor='rm')
+            draw(d,1650,66,'Controls' if highlight or mode=='guided' else 'Last key',32,MUTED,anchor='rm')
             d.rounded_rectangle((1676,30,1898,103),10,fill=SKY)
             draw(d,1787,66,key,37,NAVY,True,'mm',limit=200)
         if isinstance(words,tuple):
@@ -220,7 +259,7 @@ def cards(events,frames,partial,start_frame=0):
                 if message:wrap(draw,font,d,366,y,message,1460,40,LIGHT,2)
         elif highlight and not menu:
             d.rounded_rectangle((22,125,1898,301),16,fill=PANEL)
-            if mode=='Manual wash':
+            if method=='Manual wash':
                 draw(d,55,180,'Left Shift + Y    Scan the nearest front leg. Keep Y held.     Y + O    Check your aim.',37,GOLD,True,limit=1780)
                 draw(d,55,254,'W A S D    Move.     I J K L    Aim.     Enter    Scrub.     E    Wet the sponge at the bucket.',35,LIGHT,limit=1780)
             else:
@@ -264,7 +303,7 @@ def cards(events,frames,partial,start_frame=0):
         yield f,img
 
 def panels(work,events,frames,partial,start=0):
-    paint_plate(draw,views,tunnel,live=True).save(work/'plate.png')
+    paint_plate(draw,views,tunnel,live=True,mode=mode_of(events)).save(work/'plate.png')
     paths=[]
     for offset,img in cards(events,frames,partial,start):
         frame=max(0,offset-start)
@@ -319,19 +358,23 @@ def stamp(seconds):
 def tracks(work,events,frames):
     cues=[]
     chapters=[(0,'Wake up')]
-    start,end,first,last,left,right=leg_passes(events)
-    automatic,=[t for t,k,x in events if k=='leg' and x=='automatic']
-    chapters.extend([(start,'Manual wash | '+left+' front leg'),(end,'Check progress'),
-                     (automatic,'F4 assistance'),(first,'Automatic wash | '+right+' front leg'),
-                     (last,'Continue scrubbing')])
+    mode=mode_of(events)
+    if mode=='mixed':
+        start,end,first,last,left,right=leg_passes(events)
+        automatic,=[t for t,k,x in events if k=='leg' and x=='automatic']
+        chapters.extend([(start,'Manual wash | '+left+' front leg'),(end,'Check progress'),
+                         (automatic,'F4 assistance'),(first,'Automatic wash | '+right+' front leg'),
+                         (last,'Continue scrubbing')])
+    else:chapters.extend(task_chapters(events))
     for t,k,x in events:
         if k=='state' and x not in ('WaitingToAppear','WalkingToWindow','Exited'):
             chapters.append((t,STATES[x]))
         if k=='invite' and x!='window':chapters.append((t,'Talk to Ryan' if x=='wash' else 'Say goodbye'))
-        if k=='spoken' and 'Assisting. Pick up the Sprayer' in x:chapters.append((t,'Rinse the foam'))
+        if mode=='mixed' and k=='spoken' and 'Assisting. Pick up the Sprayer' in x:chapters.append((t,'Rinse the foam'))
     chapters.sort()
     chapters.append((frames/FPS,''))
     metadata=[';FFMETADATA1','title=WashAccess | First shift with Ryan']
+    if mode in NAMES:metadata[1]+=' | '+NAMES[mode]
     for (t,label),(end,_) in zip(chapters,chapters[1:]):
         if end>t:
             metadata.extend(['[CHAPTER]','TIMEBASE=1/1000',f'START={round(t*1000)}',f'END={round(end*1000)}','title='+label])
@@ -429,7 +472,8 @@ def verify(take,path,n):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('take',type=Path)
-    parser.add_argument('--output',type=Path,default=OUTPUT)
+    parser.add_argument('--output',type=Path)
+    parser.add_argument('--mode',choices=OUTPUTS,help='Require this recorded control mode')
     mode=parser.add_mutually_exclusive_group()
     mode.add_argument('--preview',type=float)
     mode.add_argument('--prepare',action='store_true')
@@ -439,6 +483,11 @@ def main():
     take=args.take
     partial=args.preview is not None or args.prepare
     ev,n=parse(take,partial)
+    mode=mode_of(ev)
+    require(not args.mode or args.mode==mode,'Unexpected control mode')
+    if not args.output:args.output=OUTPUTS[mode]
+    for label,path in OUTPUTS.items():
+        require(mode==label or args.output.resolve()!=path.resolve(),'Wrong delivery filename')
     if not partial:check(take,ev,n)
     if args.check_only:return
     if args.verify:return verify(take,args.output,n)

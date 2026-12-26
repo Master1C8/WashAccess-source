@@ -25,6 +25,7 @@ public sealed partial class WashAccess
     bool lessonChoice;
 #endif
 #if ENGLISH_BUILD
+    static readonly string lessonMode=Environment.GetEnvironmentVariable("WASH_LESSON_MODE")??"mixed";
     int replyMoves;
     bool submitted;
     float quietUntil;
@@ -106,13 +107,16 @@ public sealed partial class WashAccess
             MovieEvent("guide","release");return;
         }
 #endif
+#if ENGLISH_BUILD
+        if(lessonMode=="guided"){KeyboardLesson(keys,state);return;}
+#endif
         if(press.Active||virtualKeys.f4Key.wasPressedThisFrame){
             if(lessonHeld)keys.Add(Key.F4);
             return;
         }
         if(virtualKeys.f4Key.isPressed){lessonHeld=false;return;}
 #if ENGLISH_BUILD
-        if(!lessonContact&&lessonStage==3&&ToolManager.GetCurrentTool()?.GetModel() is ToolModelSponge manual&&
+        if(lessonMode=="mixed"&&!lessonContact&&lessonStage==3&&ToolManager.GetCurrentTool()?.GetModel() is ToolModelSponge manual&&
            (legAt>0||(float)water.GetValue(manual)>.1f&&Now>=quietUntil)){
             if(press.Active||usingController){LessonFail("Assist during manual scan");return;}
             var pos=LookController.GetLookPosition();
@@ -134,7 +138,7 @@ public sealed partial class WashAccess
         if(state==Visit.WaitingOnBeingWashed&&lessonStage==2){Press(Key.F2,"floor",5.8f);lessonStage++;return;}
         if(lessonStage==3&&lessonContact){Press(Key.F2,"progress",6.4f);lessonStage++;return;}
         if(!lessonWait){
-            if(++lessonAttempts>30){LessonFail("too many attempts");return;}
+            if(++lessonAttempts>55){LessonFail("too many attempts");return;}
             Press(Key.F3,"next",5.7f);lessonWait=true;return;
         }
         lessonWait=false;
@@ -142,8 +146,8 @@ public sealed partial class WashAccess
         lessonHeld=state==Visit.WaitingOnBeingWashed&&!(offered.target is InteractableDragonTalk);
 #if ENGLISH_BUILD
         // A single pickup and a single dip. No chaining until the manual leg is done.
-        if(!lessonContact)lessonHeld=false;
-        if(lessonHeld&&firstHold){firstHold=false;MovieEvent("leg","automatic");}
+        if(lessonMode=="mixed"&&!lessonContact)lessonHeld=false;
+        if(lessonMode=="mixed"&&lessonHeld&&firstHold){firstHold=false;MovieEvent("leg","automatic");}
 #endif
         Press(Key.F4,lessonHeld?"hold":"tap",1);
     }
@@ -180,6 +184,10 @@ public sealed partial class WashAccess
     IEnumerator RecordLesson(){
         recording=true;movieStart=Now;
         lessonPath=Environment.GetEnvironmentVariable("WASH_FRAMES");
+#if ENGLISH_BUILD
+        if(lessonMode=="guided")itemLevel=0;
+        MovieEvent("mode",lessonMode);
+#endif
         var manager=FindFirstObjectByType<MusicManager>();
         var music=manager?typeof(MusicManager).GetField("musicSource",hidden)?.GetValue(manager) as AudioSource:null;
         if(!music){LessonFail("music source unavailable");yield break;}

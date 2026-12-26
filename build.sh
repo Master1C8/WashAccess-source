@@ -11,6 +11,7 @@ if [[ ${1:-} == --movie ]]; then app="$PWD/.WashMovieTest.app"; fi
 english=0
 case ${1:-} in
   --english) english=1;app="$PWD/WashAccess English.app";;
+  --guided-movie) english=1;app="$PWD/.WashGuidedMovie.app";;
   --english-movie) english=1;app="$PWD/.WashEnglishMovie.app";;
 esac
 data=Contents/Resources/Data
@@ -24,6 +25,7 @@ if [[ ${1:-} == --demo ]]; then id=org.washaccess.demo; fi
 if [[ ${1:-} == --movie ]]; then id=org.washaccess.movie; fi
 if ((english)); then
   id=org.washaccess.english
+  if [[ $1 == --guided-movie ]]; then id=org.washaccess.english.guided; fi
   if [[ $1 == --english-movie ]]; then id=org.washaccess.english.movie; fi
   backup="$src/Contents/Resources/VNRevival/dragons-vnrevival/original-backup"
   [[ "$(shasum -a 256 "$backup/Managed/Assembly-CSharp.dll" | cut -d' ' -f1)" == 8d626ba9a9c7829dd84a652a233fdfd22edbdc9ca824673193d9a15e82815377 ]]
@@ -60,7 +62,7 @@ refs+=("-r:$lib/com.naelstrof-raliv.fluid-rendering-for-games.dll")
 refs+=("-r:$lib/com.gator-dragon-games.physics-audio.dll")
 if [[ ${1:-} == --test ]]; then refs+=("-define:TEST_BUILD"); fi
 if ((english)); then refs+=("-define:ENGLISH_BUILD"); fi
-if [[ ${1:-} == --movie || ${1:-} == --english-movie ]]; then
+if [[ ${1:-} == --movie || ${1:-} == --guided-movie || ${1:-} == --english-movie ]]; then
   refs+=("-define:TEST_BUILD,MOVIE_BUILD" "-r:$lib/UnityEngine.ScreenCaptureModule.dll" "-r:$lib/UnityEngine.ImageConversionModule.dll")
 fi
 if [[ ${1:-} == --demo ]]; then

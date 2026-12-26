@@ -12,6 +12,15 @@ With a wet sponge, hold **Left Shift + Y** to focus on the nearest front leg dur
 
 **F4** can take over the next recommended action. Hold it to continue across multiple areas and release to stop. It can move to another body part or refill the sponge. It does not choose a reply. Foam marks scrubbed spots. The sprayer must still rinse the foam away. F7 adjusts the distance-based sound of footsteps and breathing.
 
+### Two ways to follow each tutorial
+
+Every WashAccess lesson has two complete recordings. Both start at the same point, follow the same dialogue choices and finish the same objective. For Ryan, stop at the first save after he leaves. Use the numbered files in `Видео/Первая смена с Райаном/`.
+
+1. **Assisted • F1–F4** — F1 lists the available controls. F2 describes the situation. F3 explains the next step. Tap F4 for one action or hold it for a sequence. When help stops for a conversation, choose the answer yourself.
+2. **Manual • F2 and F3** — Use F2 for status and F3 for directions. These are the only function keys pressed. F3 still mentions the optional F4 shortcut. Use N or Shift + N to select a landmark, hold R for its beacon, move with WASD, aim with IJKL and interact with E. Hold Y for surface radar, add O for corrections and use Enter to scrub or spray.
+
+Both use the in-game voices and effects. Period advances a line, Tab moves between answers and Enter confirms. The virtual keyboard follows a script with access to game state. The older mixed leg comparison is a separate demonstration. See [recording and checks](RESTORE.md#recording-the-first-shift-tutorial).
+
 ## Четыре основные клавиши
 
 1. **F1 — какие кнопки работают?** Диктор сначала объясняет F2, F3 и F4,

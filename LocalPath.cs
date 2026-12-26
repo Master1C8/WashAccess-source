@@ -10,6 +10,14 @@ internal sealed class LocalPath
     readonly bool[] closed=new bool[Count];
     static int X(int i)=>i%Width-Radius;
     static int Z(int i)=>i/Width-Radius;
+    // A distant landmark can project its 6 m waypoint into an obstacle.
+    // Accept a clear cell on either side at the same horizon. Require at
+    // least 4.8 m of forward progress and cap lateral travel at 3.6 m.
+    internal static bool Horizon(float dx,float dz,float x,float z){
+        float along=(x*dx+z*dz)/6f;
+        float lateral=(x*dz-z*dx)/6f;
+        return along>=4.8f&&System.Math.Abs(lateral)<=3.6f&&x*x+z*z>=5.5f*5.5f;
+    }
     internal bool Find(float x,float z,Func<int,int,int,int,bool> clear,
                        Func<int,int,bool> goal,out int stepX,out int stepZ){
         stepX=stepZ=0;

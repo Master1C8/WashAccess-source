@@ -7,6 +7,17 @@ public sealed partial class WashAccess
     // Translate only WashAccess prompts. Original Yarn lines and button text pass through.
     // Long phrases precede their component nouns so item names can be composed dynamically.
     static readonly (string key,string value)[] prompts=new (string,string)[]{
+        ("Спуститесь по лестнице","Go down the stairs"),("Выход с лестницы","Leave the stairs"),
+        ("Выход в зал","Exit to the wash bay"),("Проход к окну","Approach the window"),
+        ("Выход от окна","Leave the window"),("К выходу","Towards the exit"),
+        ("Обойдите стойку с губкой","Go around the sponge rack"),("Перед кнопкой ворот","In front of the gate button"),
+        ("Обход препятствия","Go around the obstacle"),("Проход не найден. Эф — препятствия. Эм — прямой маяк","No path. F for obstacles. M for the direct beacon"),
+        ("К проходу напротив крана","Take the aisle opposite the tap"),("Вдоль мойки","Along the wash bay"),
+        ("Музыкальный автомат","Jukebox"),("Музыка включена","Music on"),("Музыка выключена","Music off"),
+        ("Выключить музыку","Turn music off"),("Включить музыку","Turn music on"),
+        ("Проверьте струю по Кью","Press Q to check the spray"),("Голова дракона","Dragon's head"),
+        ("на исходном месте","at the starting point"),("Аптечка","First aid kit"),("Лом","Crowbar"),
+        ("Спиннер","Spinner"),("Телефон. Ответить","Phone. Answer"),("Место ","Place "),
         ("О — курс и наклон.","O reports heading and tilt."),("Ввод — тявкнуть.","Enter to yip."),
         ("Левый Шифт с Игреком — радар ближайшей передней лапы.","Left Shift plus Y scans the nearest front leg."),
         ("Эн — справка по размещению.","N explains placement."),("Левый Шифт с Ар — поиск предметов задания.","Left Shift plus R scans for task items."),

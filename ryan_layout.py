@@ -19,7 +19,7 @@ def words(text):
         text=text.replace('F '+name,'F'+str(key))
     return text
 
-def paint_plate(draw,views,tunnel,live=False):
+def paint_plate(draw,views,tunnel,live=False,mode="mixed"):
     board=Image.new('RGBA',(W,H),NAVY)
     d=ImageDraw.Draw(board)
     draw(d,24,43,'WashAccess',45,WHITE,True)
@@ -36,21 +36,32 @@ def paint_plate(draw,views,tunnel,live=False):
     d.rectangle((LEFT,0,W,H),fill=PANEL)
     d.line((LEFT,0,LEFT,H),fill=LINE,width=3)
     x=1956
-    draw(d,x,58,'Keyboard controls',45,WHITE,True)
-    for i,(y,head,lines) in enumerate([
-        (151,'Available keys',['Hear F2, F3 and F4, then the','keys you can use right now.']),
-        (355,'Current situation',['Hear where you are, what you','hold and how the wash is going.']),
-        (559,'Next step',['Hear what to do next and how','to do it yourself.']),
-        (763,'Automatic help',['Tap for one step. Hold to keep','going. Release to stop.'])],1):
+    from tutorial_modes import NAMES
+    draw(d,x,58,NAMES.get(mode,'Keyboard controls'),42,GOLD if mode=='guided' else WHITE,True,limit=566)
+    entries=[
+        ('F1','Available keys',['Hear F2, F3 and F4, then the','keys you can use right now.']),
+        ('F2','Current situation',['Hear where you are, what you','hold and how the wash is going.']),
+        ('F3','Next step',['Hear what to do next and how','to do it yourself.']),
+        ('F4','Automatic help',['Tap for one step. Hold to keep','going. Release to stop.'])]
+    if mode=='guided':
+        entries=entries[1:3]+[
+            ('N','Find a target',['Shift + N goes back. Hold R for','the beacon. E interacts.']),
+            ('Y','Scan the surface',['Add O to check your aim. Hold','Enter to scrub or rinse.'])]
+    for i,(key,head,lines) in enumerate(entries):
+        y=151+i*204
         d.line((x,y-49,2524,y-49),fill=LINE,width=2)
-        d.rounded_rectangle((x,y-31,x+96,y+32),10,fill=MINT)
-        draw(d,x+48,y,'F'+str(i),37,NAVY,True,'mm')
+        d.rounded_rectangle((x,y-31,x+96,y+32),10,fill=GOLD if i>1 and mode=='guided' else MINT)
+        draw(d,x+48,y,key,37,NAVY,True,'mm')
         draw(d,x+122,y,head,37,WHITE,True,limit=438)
         for j,part in enumerate(lines):draw(d,x,y+75+j*44,part,35,LIGHT,limit=565)
     d.line((x,933,2524,933),fill=LINE,width=3)
-    draw(d,x,992,'Conversation',40,GOLD,True)
-    for j,(name,detail) in enumerate([('Period','Next line'),('V','Repeat the line'),('Tab','Next reply'),
-                                       ('Shift + Tab','Previous reply'),('Enter','Confirm reply')]):
+    draw(d,x,992,'Talk and move' if mode=='guided' else 'Conversation',40,GOLD,True)
+    bindings=[('Period','Next line'),('V','Repeat the line'),('Tab','Next reply'),
+              ('Shift + Tab','Previous reply'),('Enter','Confirm reply')]
+    if mode=='guided':
+        bindings=[('Period','Next line'),('Tab','Next reply'),('Enter','Confirm reply'),
+                  ('W A S D','Walk'),('I J K L','Look and aim')]
+    for j,(name,detail) in enumerate(bindings):
         y=1076+76*j
         d.rounded_rectangle((x,y-28,x+204,y+28),8,fill='#23354d',outline='#516b87',width=2)
         draw(d,x+102,y,name,31,WHITE,True,'mm')

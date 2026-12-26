@@ -19,7 +19,7 @@ for filename in sys.argv[1:]:
     spoken.update(re.findall(r'^\[WA\] (Загрузка)$',log.split('[lesson] begin')[0],re.M))
     spoken.update(re.findall(r'^\[take\] \d+ speech (.*)$',log,re.M))
 if not spoken:raise ValueError('Pass at least one English capture log')
-spoken.update(['Шаг выполнен. Эф три — что дальше.', 'Начальные настройки. Screen Brightness, 0, от -3 до 3',
+spoken.update(['Проход не найден. Эф — препятствия. Эм — прямой маяк. Эф — проверить препятствия.', 'Шаг выполнен. Эф три — что дальше.', 'Начальные настройки. Screen Brightness, 0, от -3 до 3',
                'Движение остановилось. Эф — проверить препятствия.', 'Ответ 2 из 3. Continue'])
 with tempfile.TemporaryDirectory(dir=root/'obj') as d:
     p=Path(d)

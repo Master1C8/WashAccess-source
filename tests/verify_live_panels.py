@@ -7,11 +7,11 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from live_ryan import OUTPUT, SECTION, cards, parse
+from live_ryan import OUTPUTS, SECTION, cards, parse, mode_of
 
 take=Path(sys.argv[1])
-path=Path(sys.argv[2]) if len(sys.argv)>2 else OUTPUT
 events,n=parse(take,False)
+path=Path(sys.argv[2]) if len(sys.argv)>2 else OUTPUTS[mode_of(events)]
 reference={}
 for frame,img in cards(events,n,False):
     reference[frame]=np.asarray(img.convert('L').resize((480,134),Image.Resampling.BOX),dtype=np.float32)

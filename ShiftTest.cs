@@ -380,6 +380,11 @@ public sealed partial class WashAccess
             nextReport=Now+1;
         }
         float scrubBudget=itemLevel==14?785:HighVisit?310:220;
+#if MOVIE_BUILD && ENGLISH_BUILD
+        // Speech, manual refills and the conversation count against the
+        // lesson watchdog. They can outlast the short mechanics test.
+        if(lesson&&lessonMode=="guided")scrubBudget=1500;
+#endif
         float idle=campaign&&highWaterMark>0?Now-lastGain:float.PositiveInfinity;
         if(!washed&&VisitDeadline.OutOfTime(Now-beganWash,scrubBudget,idle)){
             Debug.LogError($"[watchdog] scrub index={itemLevel} elapsed={Now-beganWash:F1} clean={clean:F4} soap={soap:F4}");

@@ -23,7 +23,15 @@ The [quick start](README.md#четыре-основные-клавиши) descri
 - **Conversation** has one notification owner, `CheckTalk`. When another interaction becomes available, F4 stops working on the surface. The player can request F3, then F4 to approach. Pressing F4 over a response must keep focus on that response without submitting it.
 - **Limits** include physical keyboard and mouse checks, listening, stale-target transitions and non-Ryan layouts. Other visitors use local radar guidance for surface work. Special tasks can return manual instructions. The diagnostic does not play any part of a later visit.
 
-## First-shift comparison
+## Paired tutorials
+
+Require two complete runs per lesson. Check the input stream and actual assistance starts separately. Both recordings keep the original game speed and speech. Match the starting scenario, choices, outcomes and save boundary. Allow different completion times.
+
+- **Assisted** uses F1, F2, F3, short and held F4. Require assistance on the approach, gate, tools, wetting, scrub, rinse and conversation. The player advances dialogue and confirms answers. Reject any manual steering or manual work during this run.
+- **Manual** uses F2 and F3 as its only function keys. Check landmark cycling, beacon, movement, aim, interaction, radar and Enter for both scrubbing and rinsing. Reject any other function key even in a chord. Reject an assistance event even without a logged key. An F4 suggestion in speech is valid.
+- Test both guards with `python3 -B tests/check_live_capture.py`. Deliberately supply an extra F4, Shift + F7, an assistant start without F4, a missing rinse and a manual stroke in the assisted run. The old mixed recording cannot satisfy either half of the pair. The recorder has access to positions, targets, task and progress. Independent play by ear and physical keyboard testing are separate checks.
+
+## Historical first-shift comparison
 
 - With empty hands F1 includes the arrow keys, C, O and Enter. With a sponge during the first visit it includes Left Shift + Y. Confirm that the full list ends with X and Z before a queued visitor prompt starts. Check the in-game speech output as well as the queued text.
 - Compare the near front leg with the opposite leg. The manual scan follows the nearest front limb while Y stays down. Release Y to return to general scanning. Test stationary and moving targets, crouching, E to rewet, Y + O for direction and Enter with actual aim movement. Reject F4 or an active assistance controller during the manual segment.

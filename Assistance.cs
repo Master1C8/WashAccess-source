@@ -75,6 +75,9 @@ public sealed partial class WashAccess
     }
     void StartStep(Suggestion next){
         if(next.kind==Work.Manual){CancelAssist(ManualOnly+next.text);return;}
+#if MOVIE_BUILD && ENGLISH_BUILD
+        if(lesson)MovieEvent("assist",next.kind+" "+(next.target?next.target.GetType().Name:"surface"));
+#endif
         stepNow=next;deadlineAt=Now+25;
         initialValue=next.kind==Work.Rinse?soap:clean;
         if(next.target){

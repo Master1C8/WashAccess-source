@@ -42,3 +42,41 @@ check_times(chapters)
 rejects(check_times,[dict(chapters[0],end_time='0'),*chapters[1:]],'Chapter boundary Part 0')
 rejects(check_times,[chapters[0],dict(chapters[1],start_time='0'),*chapters[2:]],'Chapter boundary Part 1')
 print('PASS MP4 chapter boundaries')
+
+from tutorial_modes import check_controls, mode_of
+assisted=[(0,'mode','assisted'),(1,'guide','tap'),(3,'guide','hold')]
+assisted.extend((i,'keys',key) for i,key in enumerate(['F1','F2','F3','F4','Tab','Period','Enter']))
+assisted.extend((i,'assist','Use Interactable'+key) for i,key in enumerate(['DragonWindow','DismissButton','DragonTalk','WetSponge','ToolEquip']))
+assisted.extend([(10,'assist','Scrub surface'),(12,'assist','Rinse surface')])
+check_controls(assisted)
+rejects(check_controls,assisted+[(15,'keys','Y,Enter')],'Unexpected assisted keys')
+rejects(check_controls,assisted[:-1],'Missing assisted interaction')
+guided=[(0,'mode','guided'),(1,'keys','F2'),(2,'keys','F3'),(3,'spoken','0 60 30 Press F4 for assistance.')]
+guided.extend((i,'keys',key) for i,key in enumerate(['N','R,W,L','E','Y,O']))
+for task in 'Window Gate Sponge Dip Scrub Talk Sprayer Rinse Goodbye Exit'.split():
+    guided.append((len(guided),'task',task))
+    if task in ('Scrub','Rinse'):guided.append((len(guided),'keys','Y,I,Enter'))
+check_controls(guided)
+for key in ('F1','F4','LeftShift,F7','F12'):
+    rejects(check_controls,guided+[(90,'keys',key)],'Only F2 and F3')
+rejects(check_controls,guided+[(90,'assist','Rinse surface')],'Assistance started')
+rejects(check_controls,guided[:-3]+guided[-2:],'Missing manual tool use')
+rejects(mode_of,guided+assisted,'Invalid tutorial mode')
+print('PASS separate assisted and guided control policies')
+
+from tutorial_modes import check_radar
+radar=[(0,'task','Scrub'),(1,'keys','Y'),(4,'keys','Y,O'),(8,'keys','Y,Enter')]
+check_radar(radar)
+rejects(check_radar,radar[:2]+[(1.1,'keys','')]+radar[2:],'Radar released')
+print('PASS radar hold through the direction request')
+
+from live_ryan import check_pacing
+reaction=[(0,'task','Rinse'),(1,'spoken','0 200 100 The dragon reacts to the cold water'),(2,'keys','Y,I,Enter')]
+def pace(ev):
+    check_pacing(ev,240)
+pace(reaction)
+rejects(pace,reaction+[(2.5,'keys','E')],'Non-rinse input')
+rejects(pace,reaction+[(2.5,'spoken','0 30 100 Tail')],'Truncated speech')
+rejects(pace,[reaction[0],(1,'spoken','0 200 100 The dragon wants to talk.'),reaction[2]],'Early input')
+rejects(pace,[reaction[0],(1,'spoken','1 200 100 Eep!'),reaction[2]],'Early input')
+print('PASS finished speech, reaction feedback and conversation pauses')
