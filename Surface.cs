@@ -37,7 +37,7 @@ public sealed partial class WashAccess
         touched=otherContact=-10;
         width=height=rubTexture=0;
         region=spokenRegion="";
-        dirtSamples.Clear();candidates.Clear();
+        dirtSamples.Clear();foamSamples.Clear();foamMapped=false;foamPixels=0;candidates.Clear();
         if(surface)surface.volume=0;
         surfaceText="Вне тела";
     }
@@ -94,7 +94,9 @@ public sealed partial class WashAccess
     }
     readonly Dictionary<Vector3Int,(Vector3 local,float score)> candidates=new Dictionary<Vector3Int,(Vector3,float)>();
     readonly List<(int face,Vector2 weights,Vector2 tex)> dirtSamples=new List<(int,Vector2,Vector2)>();
-    bool sparseDirt,mapped;
+    readonly List<(int face,Vector2 weights,Vector2 tex)> foamSamples=new List<(int,Vector2,Vector2)>();
+    int foamPixels;
+    bool sparseDirt,mapped,foamMapped;
     // Tiny stains can fit entirely between vertices. For sparse masks cache
     // pixel centres in triangle coordinates so they follow each animation.
     void MapStains(){
@@ -104,6 +106,10 @@ public sealed partial class WashAccess
         foreach(var p in pixels)if(p.b>20&&++count>16000&&!legMovie)return;
         if(count==0)return;
         sparseDirt=!legMovie;
+        MapPixels(false,dirtSamples);
+    }
+    void MapPixels(bool rinse,List<(int face,Vector2 weights,Vector2 tex)> output){
+        output.Clear();
         for(int i=0;i<indices.Length;i+=3){
             var a=uv[indices[i]];var b=uv[indices[i+1]];var c=uv[indices[i+2]];
             var min=Vector2.Min(a,Vector2.Min(b,c));
@@ -114,11 +120,12 @@ public sealed partial class WashAccess
             int endX=Mathf.Min(width-1,(int)(max.x*width)),endY=Mathf.Min(height-1,(int)(max.y*height));
             for(int y=Mathf.Max(0,(int)(min.y*height));y<=endY;y++)
             for(int x=Mathf.Max(0,(int)(min.x*width));x<=endX;x++){
-                if(pixels[y*width+x].b<=20)continue;
+                var pixel=pixels[y*width+x];
+                if((rinse?pixel.g:pixel.b)<=20)continue;
                 var tex=new Vector2((x+.5f)/width,(y+.5f)/height);
                 var q=tex-a;
                 float s=(q.x*v.y-q.y*v.x)/det,t=(u.x*q.y-u.y*q.x)/det;
-                if(s>=0&&t>=0&&s+t<=1)dirtSamples.Add((i,new Vector2(s,t),tex));
+                if(s>=0&&t>=0&&s+t<=1)output.Add((i,new Vector2(s,t),tex));
             }
         }
     }
@@ -159,8 +166,18 @@ public sealed partial class WashAccess
             if(!candidates.TryGetValue(cell,out var other)||score<other.score)candidates[cell]=(local,score);
         }
         for(int i=0;i<vertices.Count;i+=!rinse||sparseDirt?1:3)Consider(vertices[i],uv[i]);
-        if(sparseDirt&&!rinse){
-            foreach(var sample in dirtSamples){
+        // Sprayed foam can also lie outside the original dirt mask. During
+        // the last pass, resolve its own pixel centres against the current mesh.
+        bool fineRinse=rinse&&foamPixels>0&&(foamPixels<=512||candidates.Count==0);
+        if(fineRinse&&!foamMapped){
+            MapPixels(true,foamSamples);
+            foamMapped=true;
+#if TEST_BUILD
+            if(probe&&candidates.Count==0)Debug.Log($"[radar] foam fallback pixels={foamPixels} mapped={foamSamples.Count}");
+#endif
+        }
+        if(fineRinse||sparseDirt&&!rinse){
+            foreach(var sample in fineRinse?foamSamples:dirtSamples){
                 int i=sample.face;
                 var a=vertices[indices[i]];var b=vertices[indices[i+1]];var c=vertices[indices[i+2]];
                 Consider(a+(b-a)*sample.weights.x+(c-a)*sample.weights.y,sample.tex);
@@ -281,6 +298,9 @@ public sealed partial class WashAccess
             if(data.Length==0||data.Length!=width*height){SurfaceFault("mask size");return;}
             if(pixels==null||pixels.Length!=data.Length)pixels=new Color32[data.Length];
             data.CopyTo(pixels);
+            foamMapped=false;
+            foamPixels=0;
+            foreach(var pixel in pixels)if(pixel.g>20)foamPixels++;
             if(!mapped&&indices!=null&&uv!=null&&uv.Length==vertices.Count)MapStains();
             lastMask=Now;
             if(maskFailures>0){
@@ -290,9 +310,9 @@ public sealed partial class WashAccess
             }
 #if TEST_BUILD
             if(probe){
-                int dirty=0,foam=0,baseCount=0,covered=0;
-                foreach(var p in pixels){if(p.b-p.r>20){dirty++;if(p.g>20)covered++;}if(p.g>20)foam++;if(p.b>20)baseCount++;}
-                Debug.Log($"[WA] mask initial={rt==initial} dirty={dirty} soap={foam} base={baseCount} covered={covered}");
+                int dirty=0,baseCount=0,covered=0;
+                foreach(var p in pixels){if(p.b-p.r>20){dirty++;if(p.g>20)covered++;}if(p.b>20)baseCount++;}
+                Debug.Log($"[WA] mask initial={rt==initial} dirty={dirty} soap={foamPixels} base={baseCount} covered={covered}");
             }
 #endif
             }catch(Exception e){SurfaceFault(e.Message);}

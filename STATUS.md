@@ -569,3 +569,6 @@ Run `bash campaign.sh` from an idle checkout. Each run records revision, source 
 
 ### 06.2 Second continuous attempt
 b9a936b, campaign-HB6YKl6B. One conversation alert across five ambient reminders. The extended route alone failed at 74.8% on visit one. The dense-mask radar rejected all foamy samples even though the evaluator sums clean and foam channels independently. Test residual strength on covered areas and sample all sponge vertices. Log the number of covered residual pixels to distinguish overlap from remaining clear stains.
+
+### 06.3 Third continuous attempt
+ab72b10, campaign-DlF9O6KP, DLL 40c06c4b6718038d0a558c99592bc9f0a639825b21ec7be39f1f27fb3404d6d0. Two ordered exits and save index 2. First wash clean 0.8129 and soap 0.1859, second 0.8450 and 0.1905. Third rinse stalled at 0.268 with 30 foam pixels and no vertex target. Stopped the isolated process after confirming 55 consecutive reports with no target over 63 seconds. Keep its profile unchanged. Resolve small foam patches by mapping current foam pixels to triangle coordinates independently of initial dirt.
