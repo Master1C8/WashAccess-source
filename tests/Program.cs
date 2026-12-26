@@ -38,3 +38,8 @@ Check(q.Next(21,false)==failed,"retain role and text on retry");
 q.Post("old target",0,Cue.Hint,22);
 q.Retry(q.Next(22,false));
 Check(q.Next(24,false)==null,"stale target expires during retry");
+var notice=new ConversationNotice();
+Check(!notice.Due(null,false)&&!notice.Due("one",true),"defer while busy");
+Check(notice.Due("one",false)&&!notice.Due("one",false),"announce once");
+Check(notice.Due("two",false),"next opportunity without a gap");
+Check(!notice.Due(null,false)&&notice.Due("two",false),"new availability after dialogue");

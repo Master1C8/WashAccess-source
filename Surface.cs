@@ -213,6 +213,7 @@ public sealed partial class WashAccess
         ReleaseCapture();
         foreach(var maskTexture in masks)if(maskTexture)Destroy(maskTexture);
 #endif
+        if(talkSound&&talkSound.clip)Destroy(talkSound.clip);
         ReleaseRoom();
         DetachTask();
         DragonBarkMachine.barkTransitionFromTo-=PoseChanged;

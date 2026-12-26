@@ -22,3 +22,8 @@ See STATUS.md for artifact identity and limits. Independent operation, intelligi
 
 - `radar.readback` — Invalidate the old target and stop the surface tone on a failed read. Retry with bounded backoff. A healthy frame after a dialogue refreshes the map silently. Injected failure and recovery passed. Physical GPU failure unrun.
 - `speech.retry` — Keep the original role and retry a rejected line. X cancels pending retries. Injected first failure followed by native busy and idle passed. Missing native library and listener comprehension unrun.
+
+## Conversation
+
+- `talk.available` — One rising pair at the moving head and a prompt on a new opportunity. N selects the conversation, R guides, Q confirms, E talks. P queries again without a new alert. See README «Разговор с драконом».
+- `talk.next` — A new dialogue ID can become available immediately after the current one. The latch tests cover busy speech, repeat suppression, a changed ID and a new opportunity after an unavailable interval. Check the emitter during the campaign and direction with a listener.

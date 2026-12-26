@@ -89,6 +89,7 @@ public sealed partial class WashAccess
         ping.clip=AudioClip.Create("Beacon",samples.Length,1,48000,false);
         ping.clip.SetData(samples,0);
         InitSurface();
+        InitTalk();
     }
     static string NameOf(Tool tool){
         if(!tool||tool==ToolManager.GetEmptyTool()) return "Свободные руки";
@@ -271,6 +272,7 @@ public sealed partial class WashAccess
         bool carrying=model is ToolModelBucket||stool;
         string held=NameOf(tool);
         if(PhoneGuide(k,tool,pos,rot))return;
+        CheckTalk();
         UpdateDelivery(held);
         UpdateItems(tool);
         UpdateBasket();
@@ -298,7 +300,7 @@ public sealed partial class WashAccess
         else if(k.nKey.wasPressedThisFrame) Choose(tool,pos,inv,k.shiftKey.isPressed);
         else if(k.fKey.wasPressedThisFrame)Say(Obstacles(pos,rot));
         else if(k.tKey.wasPressedThisFrame) Say(k.shiftKey.isPressed&&!(model is ToolModelBucket)?LocateBucket(pos,rot):ToolStatus(held,model));
-        else if(k.pKey.wasPressedThisFrame) Say(TaskHint()+WashReport());
+        else if(k.pKey.wasPressedThisFrame) Say(TaskHint()+WashReport()+TalkStatus());
         else if(k.qKey.wasPressedThisFrame){
             if(waterRisk&&model is ToolModelSprayer&&!(item is InteractableJukebox)){
                 Say("На пути струи музыкальный автомат. Вас может отбросить");return;

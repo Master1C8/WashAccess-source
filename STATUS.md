@@ -557,3 +557,6 @@ Test DLL SHA-256 4eeecf6baa5fa598f3560ab3969a50d69aad767747309de1755242622072727
 
 ### 04 Recovery
 Test DLL SHA-256 08f2a51ce83667e260beb88d0d4c4ce946c23f4a7da38c4d9ff1e9361de29b93. Build with `bash build.sh --test`. Run the test executable with WASH_PROBE=1 WASH_CAST=1 WASH_RECOVERY=1 and a unique -logFile path. Check with `python3 -B tests/verify_recovery.py LOG`. The first run detected an extra warning on return from dialogue. After separating suspended sampling from a failed read, recovery-02.log passed both injected faults, renewed readback, the three native speech busy/idle pairs and dialogue exit. These are test-only faults, without removing models or changing the audio device.
+
+### 05 Conversation availability
+Test DLL SHA-256 3cbadc4727511bd5badd0563fa73ebd321c70e3abd2c39342743a0fe5e5d0f1d. The notification reads the same available-dialogue condition as the game and leaves the chosen navigation target intact. Four latch assertions passed along with the speech checks. Look for `[talk] available done=False playing=True` before completion. Mixer output and player recognition remain open.
