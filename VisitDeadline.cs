@@ -22,4 +22,19 @@ internal sealed class VisitDeadline
         return elapsed>limit;
     }
 }
+// Arrival starts a fresh dwell interval. A blocked or oscillating walk
+// cannot earn more time by revisiting the same distance.
+internal sealed class StationTimer
+{
+    float closest=float.PositiveInfinity;
+    bool arrived;
+    internal void Reset(){closest=float.PositiveInfinity;arrived=false;}
+    internal bool Advanced(float distance,bool moving){
+        if(arrived)return false;
+        if(!moving){arrived=true;return true;}
+        if(distance>=closest-.25f)return false;
+        closest=distance;
+        return true;
+    }
+}
 #endif

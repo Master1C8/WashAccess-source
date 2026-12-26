@@ -598,3 +598,6 @@ df84234, campaign-6VlVCzip, DLL a9a379729da368ecdaa1f0ae77bea8f2c8c9169675126929
 
 ### 06.9 Progress watchdog
 0b6a565, campaign-q7FFqoTE. Third wash changed approach at 0.7500 and reached 0.8214. Eight saves. Ninth wash grew from 0.742 to 0.782 during the last minute before the 310-second scrub deadline. In campaigns only, track the high-water mark for cleaning and low-water mark for foam separately. After the normal phase budget, require improvement over 0.004 within 105 seconds. Enforce an absolute double-budget cap. Single-visit deadlines, game thresholds, exit and save checks remain intact.
+
+### 06.10 Travel time
+dd6a2ee, campaign-fzhBA9Xs. Thirteen consecutive departures again. In the fourteenth, wall time advanced faster than simulation time. The driver abandoned stops before reaching them and timed out at 0.6107. Measure station dwell in game time, restart it on measurable distance reduction and once on arrival. Keep absolute wall limits. Approach the inner legs from the open side that produced actual progress in campaign-6VlVCzip.

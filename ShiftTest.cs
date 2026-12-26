@@ -11,6 +11,7 @@ public sealed partial class WashAccess
 {
     float beganWash,nextReport,stalled,high,lastGain;
     bool changeAngle;
+    readonly StationTimer approach=new StationTimer();
     float highWaterMark,bestFoam;
     bool departed,registered,finalExitLogged;
     int station;
@@ -142,11 +143,14 @@ public sealed partial class WashAccess
     };
     // After the standing neck pass, approach both sides of the inner legs
     // from a crouch. The perimeter alone leaves the centre occluded.
-    static readonly Vector2[] innerLegs=front.Concat(new[]{
+    static readonly Vector2[] innerLegs=new[]{
+        new Vector2(-1.46f,.99f),new Vector2(-1.55f,-.35f),new Vector2(-1.48f,.96f),
+        new Vector2(-1.15f,3.15f),new Vector2(0,3.45f),new Vector2(1.1f,3.1f),
+        new Vector2(1.4f,1.5f),new Vector2(1.65f,0),new Vector2(1.6f,-1.4f),
         new Vector2(1.35f,-.65f),new Vector2(.85f,-.1f),new Vector2(.3f,-.35f),
         new Vector2(0,-.85f),new Vector2(-.35f,-.45f),new Vector2(-.9f,-.12f),
         new Vector2(-1.45f,-.65f)
-    }).ToArray();
+    };
     static readonly Vector2[] neck={
         new Vector2(-1.8f,1.6f),new Vector2(-1.45f,2.25f),new Vector2(-1.2f,3.1f),
         new Vector2(-.65f,3.55f),new Vector2(0,3.6f),new Vector2(.7f,3.5f),
@@ -218,7 +222,7 @@ public sealed partial class WashAccess
             return false;
         }
         if(WalkNWashSceneState.GetHighestPriorityEvaluation()==LevelEvaluator.Evaluation.SOAPY&&!washed){
-            washed=true;station=0;stalled=lastGain=Now;bestFoam=soap;high=0;
+            washed=true;station=0;approach.Reset();stalled=Time.time;lastGain=Now;bestFoam=soap;high=0;
             Debug.Log($"[shift] rinsing clean={clean:F4} foam={soap:F4}");
         }
         if(WalkNWashSceneState.GetHighestPriorityEvaluation()==LevelEvaluator.Evaluation.NEED_HAND_JOB){
@@ -243,7 +247,7 @@ public sealed partial class WashAccess
         if(sponge&&(float)water.GetValue(sponge)<(campaign&&beganWash==0?1f:itemLevel>0?.12f:.025f)){
             tailApproach=onBack=false;
             wanted="Смочить губку";
-            stalled=Now;
+            stalled=Time.time;
             if(Cross(keys,pos,rot,-1.8f,true)){moved=Now;return true;}
             return false;
         }
@@ -265,7 +269,7 @@ public sealed partial class WashAccess
     }
     void Scrub(List<Key> keys,Vector3 pos,Quaternion rot,ToolModelSponge sponge){
         if(beganWash==0){
-            beganWash=stalled=lastGain=Now;changeAngle=false;
+            beganWash=lastGain=Now;approach.Reset();stalled=Time.time;changeAngle=false;
             if(sponge)Debug.Log($"[shift] start index={itemLevel} water={(float)water.GetValue(sponge):F3} pos={pos}");
             ReportMap();
         }
@@ -276,7 +280,7 @@ public sealed partial class WashAccess
         if(back&&BackWash(keys,pos,rot,rinse))return;
         keys.Add(Key.Y);
         float progress=rinse?2-soap:clean;
-        if(progress>high+.004f){high=progress;stalled=Now;}
+        if(progress>high+.004f){high=progress;stalled=Time.time;}
         if(!rinse&&clean>highWaterMark+.004f){highWaterMark=clean;lastGain=Now;}
         if(rinse&&soap<bestFoam-.004f){bestFoam=soap;lastGain=Now;}
         if(!rinse&&!changeAngle&&clean>.60f&&Now-lastGain>18){
@@ -290,24 +294,30 @@ public sealed partial class WashAccess
             (13,false)=>innerLegs,(10,_)=>front,(12,false)=>markers,(12,true)=>stops,_=>perimeter
         };
         var stop=route[station];
-        bool vary=changeAngle&&!rinse&&!back;
+        bool vary=changeAngle&&!rinse&&!back&&!(route==innerLegs&&station<3);
         if(vary){
             // Shift the approach along and across the body on subsequent passes.
             float phase=(Now-beganWash)*.19f;
             stop+=new Vector2(.32f*Mathf.Sin(phase),.45f*Mathf.Cos(phase));
         }
-        if(!back&&Mathf.Abs(stop.x)>1.3f&&Cross(keys,pos,rot,stop.x)){stalled=Now;return;}
-        if(Now-stalled>(rinse?3.2f:2.25f)){station=(station+1)%route.Length;stalled=Now;return;}
+        if(!back&&Mathf.Abs(stop.x)>1.3f&&Cross(keys,pos,rot,stop.x)){stalled=Time.time;return;}
         if(rinse)stop*=1.52f;
         Vector2 travel=stop-new Vector2(pos.x,pos.z);
         var off=(Vector2)offset.GetValue(ToolManager.GetCurrentTool().GetModel());
         var aim=rot*Quaternion.Euler(-off.y,off.x,0);
         Vector3 diff=(radarPoint??Vector3.zero)-pos;
         bool moving=!back&&travel.magnitude>(route==smallSpots?.32f:route==lastWash?.78f:.55f);
-        if(route==lastWash&&station>=27&&moving&&travel.magnitude<2.2f&&diff.magnitude<1.92f&&radarClear&&Now-stalled<1.7f)
+        if(route==lastWash&&station>=27&&moving&&travel.magnitude<2.2f&&diff.magnitude<1.92f&&radarClear&&Time.time-stalled<1.7f)
             moving=false;
-        if(vary&&radarPoint.HasValue&&radarClear&&diff.magnitude<1.8f&&travel.magnitude<1.4f&&Now-stalled<1.35f)
+        if(vary&&radarPoint.HasValue&&radarClear&&diff.magnitude<1.8f&&travel.magnitude<1.4f&&Time.time-stalled<1.35f)
             moving=false;
+        if(!back&&approach.Advanced(travel.magnitude,moving))stalled=Time.time;
+        if(Time.time-stalled>(rinse?3.2f:2.25f)){
+            station=(station+1)%route.Length;
+            approach.Reset();
+            stalled=Time.time;
+            return;
+        }
         if(moving)MoveTo(keys,travel,rot);
         bool mixed=route==faceAndLegs||route==lastWash;
         bool head=route==innerLegs&&station>=3&&station<6||route==bandageWash&&station>=4&&station<8||(route==neck||mixed&&(station<neck.Length||station>=21&&station<24))&&!back||route==markers&&station>=10&&station<=12;
