@@ -111,7 +111,8 @@ public sealed partial class WashAccess
             keys.Add(Key.Space);jumpAt=Now+.8f;
         }
     }
-    static int itemLevel=campaign?0:int.Parse(Environment.GetEnvironmentVariable("WASH_ITEMS")??"-1");
+    static readonly bool resumeVisit=campaign&&Environment.GetEnvironmentVariable("WASH_RESUME_VISIT")!=null;
+    static int itemLevel=campaign?(resumeVisit?int.Parse(Environment.GetEnvironmentVariable("WASH_RESUME_VISIT")):0):int.Parse(Environment.GetEnvironmentVariable("WASH_ITEMS")??"-1");
     static bool itemTest=>itemLevel==1||itemLevel==4||itemLevel==5;
     bool itemsFinished;
     static readonly bool manualTest=Environment.GetEnvironmentVariable("WASH_MANUAL")=="1";

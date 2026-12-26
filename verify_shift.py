@@ -86,7 +86,22 @@ def visit(i):
         yield "[campaign] credits"
 
 index = 9 if picnic else 7 if mount else index
-indices = range(15) if campaign else [] if ending else [index]
+resume = "--resume" in sys.argv
+first = 0
+if resume:
+    if not campaign or ending:
+        sys.exit("A continuation requires campaign mode")
+    match = re.search(r"^\[replay\] visit index=(\d+)$",log,re.M)
+    source = re.search(r"^\[replay\] source ([0-9a-f]{32})$",log,re.M)
+    if not match or not source or source[1]==profile.name:
+        sys.exit("Expected a separate test save")
+    first = int(match[1])
+    initial = json.loads((base/source[1]/"defaultUser/slot1/savegame.dgn").read_text())
+    if not 0 < first < 15 or [x["levelIndex"] for x in initial if "levelIndex" in x]!=[first]:
+        sys.exit("Source save index mismatch")
+elif campaign and "[replay]" in log:
+    sys.exit("A copied profile cannot establish an uninterrupted campaign")
+indices = range(first,15) if campaign else [] if ending else [index]
 offset = 0
 for i in indices:
     start = offset
@@ -133,7 +148,7 @@ if campaign or ending:
     if not any(row.get("id")=="finished_watching_alexander_sex_scene" and row.get("boolValue") for row in data):
         sys.exit("Ending not saved")
     if campaign:
-        print("OK: 15 ordered visits, final save and credits in one profile")
+        print(f"OK: copied save, visits {first+1} to 15 and credits" if resume else "OK: 15 ordered visits, final save and credits in one profile")
         sys.exit(0)
     print("OK: copied save, final dialogue and credits, levelIndex=15")
     sys.exit(0)

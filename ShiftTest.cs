@@ -138,6 +138,13 @@ public sealed partial class WashAccess
         new Vector2(1.4f,1.5f),new Vector2(1.6f,0),new Vector2(1.6f,-1.4f),
         new Vector2(1.2f,2.2f),new Vector2(0,2.1f),new Vector2(-1,2)
     };
+    // After the standing neck pass, approach both sides of the inner legs
+    // from a crouch. The perimeter alone leaves the centre occluded.
+    static readonly Vector2[] innerLegs=front.Concat(new[]{
+        new Vector2(1.35f,-.65f),new Vector2(.85f,-.1f),new Vector2(.3f,-.35f),
+        new Vector2(0,-.85f),new Vector2(-.35f,-.45f),new Vector2(-.9f,-.12f),
+        new Vector2(-1.45f,-.65f)
+    }).ToArray();
     static readonly Vector2[] neck={
         new Vector2(-1.8f,1.6f),new Vector2(-1.45f,2.25f),new Vector2(-1.2f,3.1f),
         new Vector2(-.65f,3.55f),new Vector2(0,3.6f),new Vector2(.7f,3.5f),
@@ -272,7 +279,7 @@ public sealed partial class WashAccess
             (0,false) when clean>.66f=>tailPass,
             (0,_)=>stops,(2,false)=>smallSpots,(3,false) or (6,false)=>markers,(3,true) or (6,true)=>stops,
             (4,false)=>bandageWash,(5,false)=>upperBody,(8,false)=>faceAndLegs,(11,false)=>neck,(14,false)=>lastWash,
-            (10,_)=>front,(12,false)=>markers,(12,true)=>stops,_=>perimeter
+            (13,false)=>innerLegs,(10,_)=>front,(12,false)=>markers,(12,true)=>stops,_=>perimeter
         };
         var stop=route[station];
         if(!back&&Mathf.Abs(stop.x)>1.3f&&Cross(keys,pos,rot,stop.x)){stalled=Now;return;}
@@ -287,10 +294,10 @@ public sealed partial class WashAccess
             moving=false;
         if(moving)MoveTo(keys,travel,rot);
         bool mixed=route==faceAndLegs||route==lastWash;
-        bool head=route==bandageWash&&station>=4&&station<8||(route==neck||mixed&&(station<neck.Length||station>=21&&station<24))&&!back||route==markers&&station>=10&&station<=12;
+        bool head=route==innerLegs&&station>=3&&station<6||route==bandageWash&&station>=4&&station<8||(route==neck||mixed&&(station<neck.Length||station>=21&&station<24))&&!back||route==markers&&station>=10&&station<=12;
         bool crouch=route==bandageWash?!head:route==markers?station<10:route==smallSpots?station==0||station==6||station>=8:
-            mixed?station>=neck.Length&&station<21||station>=24:route==neck?false:route==front?station<3||station>=6:route==upperBody?station<2:!rinse||station%2==0;
-        if(crouch&&!back&&(!moving||travel.magnitude<1.5f||route==lastWash&&travel.magnitude<2.5f))keys.Add(Key.LeftCtrl);
+            mixed?station>=neck.Length&&station<21||station>=24:route==neck?false:route==front||route==innerLegs?station<3||station>=6:route==upperBody?station<2:!rinse||station%2==0;
+        if(crouch&&!back&&(route==innerLegs||!moving||travel.magnitude<1.5f||route==lastWash&&travel.magnitude<2.5f))keys.Add(Key.LeftCtrl);
         if((head||route==upperBody&&!crouch)&&!moving&&diff.y>1.1f&&walker&&walker.LinearVelocity.magnitude<.4f&&Now>jumpAt){keys.Add(Key.Space);jumpAt=Now+1.1f;}
         var a=Quaternion.LookRotation(diff).eulerAngles;
         float yaw=Mathf.DeltaAngle(aim.eulerAngles.y,a.y);
@@ -300,7 +307,7 @@ public sealed partial class WashAccess
             yaw=Mathf.Atan2(v.x,v.z)*Mathf.Rad2Deg+Mathf.Sin(5*Now)*13;
             pitch=-Mathf.Asin(v.normalized.y)*Mathf.Rad2Deg+Mathf.Cos(3*Now)*12;
         }
-        if(!rinse&&(route==tailPass||route==bandageWash||route==smallSpots||route==markers||route==upperBody||route==front||route==neck||mixed)&&diff.magnitude<2.1f){
+        if(!rinse&&(route==innerLegs||route==tailPass||route==bandageWash||route==smallSpots||route==markers||route==upperBody||route==front||route==neck||mixed)&&diff.magnitude<2.1f){
             yaw+=Mathf.Sin(7*Now)*9;pitch+=Mathf.Cos(5*Now)*9;
         }
         if(Mathf.Abs(yaw)>2)keys.Add(yaw>0?Key.L:Key.J);

@@ -68,13 +68,14 @@ public sealed partial class WashAccess : MonoBehaviour
     public static void Install(){
         if(self) return;
 #if TEST_BUILD
-        if(walk&&replayEnd){
+        if(walk&&(replayEnd||resumeVisit)){
             var id=Guid.ParseExact(Environment.GetEnvironmentVariable("WASH_REPLAY_PROFILE"),"N");
             string slot=Path.Combine("defaultUser","slot1","savegame.dgn");
             var destination=Path.Combine(profile,slot);
             Directory.CreateDirectory(Path.GetDirectoryName(destination));
             File.Copy(Path.Combine(Path.GetDirectoryName(profile),id.ToString("N"),slot),destination);
             Debug.Log("[replay] source "+id.ToString("N"));
+            if(resumeVisit)Debug.Log("[replay] visit index="+itemLevel);
         }
 #endif
         if(test||probe) Application.runInBackground=!demo||demoCheck;
