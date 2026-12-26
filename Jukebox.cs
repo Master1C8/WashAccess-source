@@ -54,10 +54,8 @@ public sealed partial class WashAccess
     void SelectMusic(Vector3 pos,Quaternion rot){
         if(!jukebox)jukebox=FindFirstObjectByType<InteractableJukebox>();
         if(!jukebox||!jukebox.isActiveAndEnabled){Say("Музыкальный автомат недоступен");return;}
-        landmark=jukebox.transform;
-        markName="Музыкальный автомат";
-        Plan(pos);
-        Say(markName+". "+MusicState()+". "+Bearing(pos,rot));
+        SelectMark(jukebox,pos);
+        SayBearing(pos,rot);
     }
     static string WaterWarning()=>MusicManager.GetMusicEnabled()&&ToolManager.GetCurrentTool()?.GetModel() is ToolModelSprayer?
         ". Осторожно, струя отключит автомат и может отбросить вас":"";

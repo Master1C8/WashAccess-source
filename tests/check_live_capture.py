@@ -80,3 +80,14 @@ rejects(pace,reaction+[(2.5,'spoken','0 30 100 Tail')],'Truncated speech')
 rejects(pace,[reaction[0],(1,'spoken','0 200 100 The dragon wants to talk.'),reaction[2]],'Early input')
 rejects(pace,[reaction[0],(1,'spoken','1 200 100 Eep!'),reaction[2]],'Early input')
 print('PASS finished speech, reaction feedback and conversation pauses')
+
+from live_ryan import check_bucket
+def dip(t,value):
+    return (t,t+1,0,f'Sponge wet. Bucket water {value} percent')
+def beacon(t,value):
+    return (t,t+1,0,f'Wet the sponge. Bucket water {value} percent. 7 o’clock.')
+for old,new in [(50,30),(20,11)]:
+    start=[beacon(0,old),dip(2,new)]
+    rejects(check_bucket,start+[beacon(4,old)],f'expected {new}, heard {old}')
+    check_bucket(start+[beacon(4,new),(6,7,0,'Bucket filled'),beacon(8,100)])
+print('Bucket reports distinguish stale readings from refills.')

@@ -15,19 +15,19 @@ public sealed partial class WashAccess
         if(!self||!e||!tool)return;
         string name=NameOf(tool);
         if(name=="Станок"&&(string)placeFlag.GetValue(e)=="PlacedMount"&&self.shipment==null&&WalkNWashSceneState.GetFlag("PlacedMount")){
-            self.landmark=null;self.toolName="Свободные руки";
+            self.mark=null;self.toolName="Свободные руки";
             Say("Станок возвращён на склад");
         }
         if(name=="Перо феникса"&&WalkNWashSceneState.GetFlag("HasPhoenixFeather")){
-            self.landmark=null;self.toolName="Свободные руки";
+            self.mark=null;self.toolName="Свободные руки";
             Say("Перо феникса на месте у стойки с губкой");
         }
         if(name=="Спиннер"&&e.placedModelActive){
-            self.landmark=null;self.toolName="Свободные руки";
+            self.mark=null;self.toolName="Свободные руки";
             Say("Спиннер возвращён");
         }
         if((name=="Палка"||name=="Ботинок")&&Bin(e)){
-            self.landmark=null;
+            self.mark=null;
             self.toolName="Свободные руки";
             bool feather=name=="Ботинок"&&FindObjectsByType<InteractableToolEquip>(FindObjectsSortMode.None)
                 .Any(x=>x.name=="PhoenixFeatureSocket"&&x.placedModelActive);
@@ -70,7 +70,7 @@ public sealed partial class WashAccess
             bool removed=count<itemCount;
             itemCount=count;
             string result=itemKind=="Повязка"?(removed?"Повязка снята":"Повязка наложена"):itemKind=="Палка"?"Палка снята":"Ботинок снят";
-            landmark=null;toolName=NameOf(tool);
+            mark=null;toolName=NameOf(tool);
             if(itemKind=="Повязка"){
                 Say(result+ItemReport()+(count==slots.Length?". Все повязки наложены":SupplyReport()));
             }else Say(result+ItemReport()+". Отнесите в контейнер");
@@ -96,12 +96,10 @@ public sealed partial class WashAccess
             Say(tool!=ToolManager.GetEmptyTool()&&!carrying?"Сначала освободите руки":"Нет доступных целей"+ItemReport());
             return;
         }
-        int i=System.Array.FindIndex(available,x=>x.transform==landmark);
+        int i=System.Array.FindIndex(available,x=>x==mark?.Item);
         var next=i<0?available.OrderBy(x=>(x.transform.position-pos).sqrMagnitude).First():
             available[(i+available.Length+(reverse?-1:1))%available.Length];
-        landmark=next.transform;
-        markName=Describe(next);
-        Plan(pos);
-        Say(markName+". "+Bearing(pos,rot));
+        SelectMark(next,pos);
+        SayBearing(pos,rot);
     }
 }

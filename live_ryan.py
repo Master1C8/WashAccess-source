@@ -71,6 +71,25 @@ def check_pacing(events,frames):
         nextkey=next((at for at,key in keys if at>t),frames/FPS)
         require(nextkey>=end+.65,('Early input',s,nextkey-t))
 
+def check_bucket(lines):
+    """The first shift has one bucket. Compare readings until the next dip or refill."""
+    remaining=None
+    failures=[]
+    for at,_,role,text in lines:
+        if role!=0:continue
+        if 'Bucket filled' in text or 'Bucket already full' in text:
+            remaining=100
+        if 'Bucket empty' in text:
+            remaining=0
+        reading=re.search(r'Bucket water (\d+) percent',text)
+        if not reading:continue
+        amount=int(reading[1])
+        if 'Sponge wet.' in text or remaining is None:
+            remaining=amount
+        elif amount!=remaining:
+            failures.append(f'{at:.3f}s expected {remaining}, heard {amount}')
+    require(not failures,'Stale bucket reading: '+', '.join(failures))
+
 def check(take,events,frames):
     log=(take/'game.log').read_text()
     require('[four] saved and stopped levelIndex=1' in log and '[lesson] end frames=' in log,'Incomplete recording')
@@ -111,6 +130,7 @@ def check(take,events,frames):
         require(any(set(keys)&set('IJKL') and 'Enter' in keys for _,keys in manual),'Missing manual strokes')
         require(any(set(keys)&set('WASD') for _,keys in manual),'Missing manual travel')
         require(any('Radar.' in text and 'front leg' in text for t,_,_,text in lines if a<=t<b),'No leg announcement')
+    if mode=="guided":check_bucket(lines)
     check_pacing(events,frames)
     print('Save SHA256',hashlib.sha256(save.read_bytes()).hexdigest())
     print(frames,'frames,',len(lines),'spoken prompts,',sum(r==1 for _,_,r,_ in lines),'Ryan cues,',len(menus),'reply readings')

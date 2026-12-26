@@ -15,8 +15,7 @@ public sealed partial class WashAccess
     static readonly FieldInfo receiver=typeof(HitboxPlapInteractable).GetField("interactable",hidden);
     static readonly FieldInfo lightTarget=typeof(InteractableLightToggle).GetField("toggleTarget",hidden);
     readonly Collider[] contacts=new Collider[32];
-    Transform landmark;
-    string markName="",nearby="",toolName="",stage="";
+    string nearby="",toolName="",stage="";
     float nextPing,nextScan,clean,soap;
     bool gotProgress;
     bool wet;
@@ -143,7 +142,7 @@ public sealed partial class WashAccess
         }
         if(item is InteractableDragonTalk)return "Поговорить";
         if(item is InteractableDragonWindow)return "Окно. Начать разговор с посетителем";
-        if(item is InteractableWetSponge dip)return dip.bucket.fillAmount<.001f?
+        if(item is InteractableWetSponge dip)return !dip.bucket?"Цель пока недоступна.":dip.bucket.fillAmount<.001f?
             "Ведро пустое. Верните губку и наполните ведро под краном":"Смочить губку. "+BucketWater(dip.bucket);
         if(item is InteractableWaterSource source){
             var socket=tapSocket?.GetValue(source) as InteractableToolEquip;
@@ -205,15 +204,14 @@ public sealed partial class WashAccess
         var items=FindObjectsByType<Interactable>(FindObjectsSortMode.InstanceID)
             .Where(x=>x.isActiveAndEnabled&&(bool)canUse.Invoke(x,new object[]{tool}))
             .OrderBy(x=>x is InteractableDragonWindow||x is InteractableDragonTalk||x is InteractableDismissButton?0:x is InteractableToolEquip?1:2)
-            .Select(x=>(point:x.transform,title:Describe(x))).ToList();
+            .Select(x=>new Landmark(x)).ToList();
         if(WalkNWashSceneState.TryGetActiveDragon(out var dragon)&&dragon.headTransform)
-            items.Add((dragon.headTransform,"Голова дракона"));
-        if(items.Count==0){landmark=null;Say("Нет ориентиров");return;}
-        int current=items.FindIndex(x=>x.point==landmark);
+            items.Add(new Landmark(dragon.headTransform));
+        if(items.Count==0){mark=null;Say("Нет ориентиров");return;}
+        int current=items.FindIndex(x=>mark!=null&&x.Point==mark.Point&&x.Item==mark.Item);
         int i=(reverse?Mathf.Max(0,current)+items.Count-1:current+1)%items.Count;
-        (landmark,markName)=items[i];
-        Plan(pos);
-        Say($"{markName}. {i+1} из {items.Count}. "+Bearing(pos,Quaternion.Inverse(inv)));
+        SelectMark(items[i],pos);
+        SayMark($". {i+1} из {items.Count}. "+Bearing(pos,Quaternion.Inverse(inv)));
     }
     static int Percent(float value)=>Mathf.RoundToInt(Mathf.Clamp01(value)*100);
     static string SpokenPercent(int amount){
@@ -277,6 +275,12 @@ public sealed partial class WashAccess
         bool stool=model is ToolModelFootstool;
         bool carrying=model is ToolModelBucket||stool;
         string held=NameOf(tool);
+        if(mark!=null&&(!mark.Active||(k.rKey.isPressed||k.oKey.wasPressedThisFrame)&&!mark.Available(tool))){
+            mark=null;route.Clear();turn="";
+            if(!carrying&&(k.rKey.wasPressedThisFrame||k.oKey.wasPressedThisFrame)&&!k.yKey.isPressed){
+                Say("Цель пока недоступна.");return;
+            }
+        }
         if(PhoneGuide(k,tool,pos,rot))return;
         CheckTalk();
         UpdateDelivery(held);
@@ -305,34 +309,39 @@ public sealed partial class WashAccess
         else if(k.nKey.wasPressedThisFrame&&carrying)Say("Удерживайте R и поворачивайтесь."+(stool?"":" Двойной сигнал — под краном"));
         else if(k.nKey.wasPressedThisFrame) Choose(tool,pos,inv,k.shiftKey.isPressed);
         else if(k.fKey.wasPressedThisFrame)Say(Obstacles(pos,rot));
-        else if(k.tKey.wasPressedThisFrame) Say(k.shiftKey.isPressed&&!(model is ToolModelBucket)?LocateBucket(pos,rot):ToolStatus(held,model));
+        else if(k.tKey.wasPressedThisFrame){
+            if(k.shiftKey.isPressed&&!(model is ToolModelBucket))
+                SayLive(()=>CurrentTool(tool)?LocateBucket(pos,rot):null);
+            else SayLive(()=>CurrentTool(tool)?ToolStatus(held,tool.GetModel()):null);
+        }
         else if(k.pKey.wasPressedThisFrame) Say(TalkStatus()+TaskHint()+WashReport());
         else if(k.qKey.wasPressedThisFrame){
             if(waterRisk&&model is ToolModelSprayer&&!(item is InteractableJukebox)){
                 Say("На пути струи музыкальный автомат. Вас может отбросить");return;
             }
-            if(Time.time<musicReady&&landmark&&landmark.GetComponent<InteractableJukebox>()){
-                Say(MusicState()+". "+MusicAction());return;
+            if(Time.time<musicReady&&mark?.Item is InteractableJukebox){
+                SaySelected(_=>MusicState()+". "+MusicAction());return;
             }
 #if TEST_BUILD
             if(bucketTest&&carrying&&k.rKey.isPressed)Debug.Log("[bucket] dispatch R+Q");
 #endif
             bool rubbing=model is ToolModelSponge&&Now-Math.Max(touched,otherContact)<.2f;
             bool stream=model is ToolModelSprayer&&(spraying||streamOnBody);
-            Say(rubbing||stream?surfaceText:item?Target(item,pos,rot):stool?"В прицеле нет места для табурета":carrying?"В прицеле нет места для ведра":surfaceText);
+            if(!rubbing&&!stream&&item)SayFocused(item,tool,Cue.Request);
+            else Say(rubbing||stream?surfaceText:stool?"В прицеле нет места для табурета":carrying?"В прицеле нет места для ведра":surfaceText);
         }
         else if(carrying&&k.rKey.isPressed)ScanPlaces(k,tool,pos,rot,stool);
         else if(held=="Свободные руки"&&basketReady&&k.rKey.isPressed&&(!landmark||k.leftShiftKey.isPressed)){
-            landmark=null;
+            mark=null;
             ScanTargets(k,tool,pos,rot,picnicFood,false);
         }
         else if((held=="Повязка"&&itemKind=="Повязка"||held=="Свободные руки"&&itemKind is "Палка" or "Ботинок"&&itemCount>0)
             &&k.rKey.isPressed&&(!landmark||k.leftShiftKey.isPressed)){
-            landmark=null;
+            mark=null;
             ScanTargets(k,tool,pos,rot,slots,false);
         }
         else if(held=="Лом"&&shipment!=null&&OpenCount<2&&k.rKey.isPressed&&(!landmark||k.leftShiftKey.isPressed)){
-            landmark=null;
+            mark=null;
             ScanTargets(k,tool,pos,rot,shipment,true);
         }
         else if(k.oKey.wasPressedThisFrame){
@@ -341,7 +350,11 @@ public sealed partial class WashAccess
                 var step=Guide(pos);
                 Say(turn==BlockedRoute?turn:(turn==""?"":turn+". ")+AimHint(inv*(step-pos)));
             }
-            else Say($"Курс {Mathf.RoundToInt(rot.eulerAngles.y)}. Наклон {Mathf.RoundToInt(-Mathf.DeltaAngle(0,rot.eulerAngles.x))}."+(landmark?markName+". "+Bearing(pos,rot):""));
+            else{
+                string heading=$"Курс {Mathf.RoundToInt(rot.eulerAngles.y)}. Наклон {Mathf.RoundToInt(-Mathf.DeltaAngle(0,rot.eulerAngles.x))}.";
+                if(landmark)SayMark(". "+Bearing(pos,rot),heading+" ");
+                else Say(heading);
+            }
         }
         else if(k.rKey.wasPressedThisFrame&&!landmark&&held is "Палка" or "Ботинок")ChooseItem(tool,pos,rot,false);
         else if(k.rKey.wasPressedThisFrame&&!landmark) Choose(tool,pos,inv);
@@ -351,15 +364,18 @@ public sealed partial class WashAccess
             if(turn==BlockedRoute){
                 if(previous!=turn||k.rKey.wasPressedThisFrame)Say(turn);
             }else{
-                if(previous!=turn)Say((turn==""?markName:turn)+". "+Direction(inv*diff),0,Cue.Hint);
+                if(previous!=turn){
+                    string suffix=". "+Direction(inv*diff);
+                    if(turn=="")SayMark(suffix,kind:Cue.Hint);
+                    else Say(turn+suffix,0,Cue.Hint);
+                }
                 Beacon(inv*diff);
             }
         }
         if(Now<nextScan)return;
         nextScan=Now+.14f;
-        if(landmark&&!landmark.gameObject.activeInHierarchy)landmark=null;
         if(held!=toolName){
-            if(toolName!="")landmark=null;
+            if(toolName!="")mark=null;
             if(IsFood(held))Say(held+" в руках. "+BasketContents()+". Точка с запятой — дать Райану");
             else if(held=="Корзинка для пикника")Say("Корзинка в руках. Точка с запятой — найти место перед Райаном");
             else if(held=="Станок")Say(StationLocation()+". "+(StationDenied()?"Верните его на склад":"Точка с запятой — выбрать место"));
@@ -397,7 +413,7 @@ public sealed partial class WashAccess
         string target=Target(item,pos,rot);
         if(target==""||(!Busy()&&target!=nearby)){
             nearby=target;
-            if(target!=""&&(detailMode==0||detailMode==1&&landmark&&item&&item.transform==landmark))Say(target,0,Cue.Hint);
+            if(target!=""&&(detailMode==0||detailMode==1&&mark?.Item==item))SayFocused(item,tool,Cue.Hint);
         }
     }
 }

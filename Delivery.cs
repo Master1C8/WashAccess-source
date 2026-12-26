@@ -25,7 +25,7 @@ public sealed partial class WashAccess
             if(shipment!=null){
                 shipment=null;
                 if(SceneState.GetFlag("HasMountFrame")&&SceneState.GetFlag("PlacedMount")){
-                    landmark=null;toolName=held;
+                    mark=null;toolName=held;
                     Say("Станок на складе. Доставка завершена");
                 }
             }
@@ -54,7 +54,7 @@ public sealed partial class WashAccess
             };
         }
         if(message==null)return;
-        toolName=held;landmark=null;
+        toolName=held;mark=null;
         stage=DeliveryReport(held);
         Say(message+". "+stage);
     }

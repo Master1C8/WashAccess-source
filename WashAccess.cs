@@ -117,7 +117,7 @@ public sealed partial class WashAccess : MonoBehaviour
         Debug.Log("[WA] installed "+Profile());
     }
     static string Plain(string s)=>Regex.Replace(Regex.Replace((s??"").Replace("\\n"," "),"<[^>]*>"," "),@"\s+"," ").Trim();
-    static void Say(string s,int role=0,Cue kind=Cue.Request){
+    static void Say(string s,int role=0,Cue kind=Cue.Request,Func<string> refresh=null){
         s=Plain(s);
 #if MOVIE_BUILD
         if(self&&s!="")self.MovieEvent("speech",s);
@@ -141,7 +141,7 @@ public sealed partial class WashAccess : MonoBehaviour
             try{speak("",0);}catch(Exception e){VoiceFault(e);}
             return;
         }
-        speech.Post(s,role,kind,Now);
+        speech.Post(s,role,kind,Now,refresh);
         PumpSpeech();
     }
     static void VoiceFault(Exception error){
@@ -176,7 +176,9 @@ public sealed partial class WashAccess : MonoBehaviour
 #endif
             if(speak(line.Text,line.Role)==0)throw new InvalidOperationException("voice rejected line");
             if(speech.Started(line)&&self)self.talkNotice.Due(null,false);
+#if !ENGLISH_BUILD
             lastSpeech=line.Text;lastRole=line.Role;
+#endif
             if(voiceFailures>0)Debug.Log("[WA] speech recovered");
             voiceFailures=0;
         }catch(Exception e){
@@ -400,8 +402,8 @@ public sealed partial class WashAccess : MonoBehaviour
             Say("Аптечка. Точка с запятой — выбрать аптечку, место для неё или повязку. С повязкой в руках удерживайте Ар и поворачивайтесь. Точка с запятой — выбрать участок. Кью — проверить цель. Латинская Е — действие. Ти — запас. Пи — прогресс.");
             return;
         }
-        if(k.hKey.wasPressedThisFrame&&landmark&&landmark.GetComponent<InteractableJukebox>()){
-            Say("Музыкальный автомат. "+MusicState()+". Ар — маяк. Кью — цель. Латинская Е — переключить музыку. Между нажатиями подождите секунду. Струя воды отключает включённый автомат и может отбросить вас.");
+        if(k.hKey.wasPressedThisFrame&&mark?.Item is InteractableJukebox){
+            SayMark(". Ар — маяк. Кью — цель. Латинская Е — переключить музыку. Между нажатиями подождите секунду. Струя воды отключает включённый автомат и может отбросить вас.");
             return;
         }
         if(k.hKey.wasPressedThisFrame&&ringing){

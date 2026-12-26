@@ -16,16 +16,15 @@ public sealed partial class WashAccess
         bool changed=active!=ringing;
         ringing=active;
         if(!active){
-            if(landmark&&landmark.GetComponent<InteractablePhone>()){
-                landmark=null;route.Clear();turn="";
+            if(mark?.Item is InteractablePhone){
+                mark=null;route.Clear();turn="";
             }
             if(ask)Say("Телефон не звонит");
             return ask;
         }
         if(ask){
-            landmark=phone.transform;markName=Describe(phone);
-            Plan(pos);
-            Say(markName+". "+Bearing(pos,rot)+". Удерживайте Ар для маяка");
+            SelectMark(phone,pos);
+            SayBearing(pos,rot,". Удерживайте Ар для маяка");
             return true;
         }
         if(changed){

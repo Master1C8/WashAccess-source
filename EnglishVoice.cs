@@ -36,6 +36,10 @@ public sealed partial class WashAccess
         int count=englishReady();
         if(count==0&&Time.realtimeSinceStartup<voiceDeadline)return;
         var line=preparing;preparing=null;
+        // AVSpeech may take several frames to prepare a line. Do not play
+        // samples for an object whose state changed during synthesis.
+        if(!speech.ReadyToPlay(line,English))return;
+        var current=speech.Current;
         float[] samples=new float[Math.Max(count,0)];
         int rate=count>0?englishCopy(samples,count):0;
         if(rate<8000){
@@ -56,6 +60,8 @@ public sealed partial class WashAccess
         reader.clip=AudioClip.Create("WashAccess English",count,1,rate,false);
         reader.clip.SetData(samples,0);
         reader.Play();
+        // Repeat only a line that actually reached playback.
+        lastSpeech=current.Text;lastRole=current.Role;
 #if MOVIE_BUILD
         if(self.recording)self.MovieEvent("spoken",$"{preparingRole} {count} {rate} {line}");
 #endif

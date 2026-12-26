@@ -53,9 +53,11 @@ public sealed partial class WashAccess
         }
         var local=inv*(best.transform.position-pos);
         Beacon(local);
-        if(k.oKey.wasPressedThisFrame){Say(Describe(best)+". "+AimHint(local));targetNamed=true;}
-        else if(!targetNamed&&Now-targetSince>.22f&&!Busy()&&Interactable.GetCachedInteractable()!=best){
-            Say(Describe(best)+". "+Direction(local));targetNamed=true;
+        bool ask=k.oKey.wasPressedThisFrame;
+        if(ask||!targetNamed&&Now-targetSince>.22f&&!Busy()&&Interactable.GetCachedInteractable()!=best){
+            var suffix=". "+(ask?AimHint(local):Direction(local));
+            SayLive(()=>heardTarget==best&&mark==null&&CurrentTool(tool)&&Usable(best,tool)?Describe(best)+suffix:null);
+            targetNamed=true;
         }
     }
 }

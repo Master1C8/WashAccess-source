@@ -23,6 +23,13 @@ The [quick start](README.md#четыре-основные-клавиши) descri
 - **Conversation** has one notification owner, `CheckTalk`. When another interaction becomes available, F4 stops working on the surface. The player can request F3, then F4 to approach. Pressing F4 over a response must keep focus on that response without submitting it.
 - **Limits** include physical keyboard and mouse checks, listening, stale-target transitions and non-Ryan layouts. Other visitors use local radar guidance for surface work. Special tasks can return manual instructions. The diagnostic does not play any part of a later visit.
 
+## Selected objects and live speech
+
+- N, Shift + N, task shortcuts and F4 retain the selected interaction component. The dragon's head is a separate positional target tied to the current visitor. Direct beacon announcements after a detour and O queries read the selection again. A new selection invalidates queued reports about the old one.
+- Dynamic speech resolves at dispatch and on retry. English speech also checks the text before playing the synthesized samples and discards pending audio on a scene reset. A change after playback starts does not rewrite an utterance already being heard. Z is an explicit repeat.
+- The [beacon regression](RESTORE.md#live-beacon-regression) separates an actual dip from controlled test values. Check 50% to 30%, 20% to 11%, empty and full. A passing test needs a directional announcement at the new level without another N press.
+- For a listening test, follow a detour back to the bucket, check with O, then use Shift + T. Change the selection during a higher-priority utterance. Listen for the new target only. Test the jukebox before and after toggling music and the gate before and after admitting Ryan. A compiled type check cannot establish that every interaction was played.
+
 ## Paired tutorials
 
 Require two complete runs per lesson. Check the input stream and actual assistance starts separately. Both recordings keep the original game speed and speech. Match the starting scenario, choices, outcomes and save boundary. Allow different completion times.

@@ -55,7 +55,7 @@ public sealed partial class WashAccess
         cache.origin=pos;cache.goal=target;
         var flat=target-pos;flat.y=0;
         bool focusTarget=!stain&&route.Count==0&&landmark&&
-            landmark.TryGetComponent<Interactable>(out var item)&&!item.interactsWithHand;
+            mark.Item is Interactable item&&!item.interactsWithHand;
         // Clip the approach to the usable interaction radius BEFORE
         // choosing a local horizon. A rack can be beyond that horizon
         // while its usable aisle is already within the grid.
@@ -85,7 +85,7 @@ public sealed partial class WashAccess
         turn=label;
         if(!guided||label.Contains("лестниц")||!LevelFloor(pos,out float floor))return target;
         var flat=target-pos;flat.y=0;
-        bool focusTarget=label==""&&landmark&&landmark.TryGetComponent<Interactable>(out var item)&&!item.interactsWithHand;
+        bool focusTarget=label==""&&landmark&&mark.Item is Interactable item&&!item.interactsWithHand;
         float stop=focusTarget?Reach.StopShort(target.y-pos.y):label==""?1.15f:.65f;
         if(Passage(pos,pos+flat.normalized*Mathf.Max(0,flat.magnitude-stop),floor)&&
            (focusTarget||label!=""||VisibleApproach(pos,target)))return target;

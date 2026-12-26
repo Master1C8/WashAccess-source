@@ -195,7 +195,7 @@ public sealed partial class WashAccess
         if(bucketStep==5&&sponge&&(float)water.GetValue(sponge)<(campaign&&beganWash==0?1f:.12f)&&landmark&&
             landmark.GetComponent<InteractableWetSponge>() is InteractableWetSponge dip&&dip.bucket.fillAmount<.001f){
             Debug.Log("[shift] refill empty bucket");
-            bucketStep=0;landmark=null;moved=Now;
+            bucketStep=0;mark=null;moved=Now;
         }
         if(bucketStep<5){
             if(sponge){

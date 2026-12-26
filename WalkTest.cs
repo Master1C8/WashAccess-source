@@ -320,7 +320,7 @@ public sealed partial class WashAccess
         approached=reported=reportedProgress=false;
         radarPoint=null;
         radarAt=-10;
-        landmark=null;
+        mark=null;
         moved=Now;
         deadline.Reset();
         visitStarted=Now-started;
@@ -411,7 +411,7 @@ public sealed partial class WashAccess
         if(mountTest&&departed&&!nextVisitor){
             Debug.Log("[mount] visitor exited");
             if(!checkDenial){Application.Quit();return;}
-            nextVisitor=true;landmark=null;moved=Now;
+            nextVisitor=true;mark=null;moved=Now;
         }
         if(!ToolManager.IsValid()||!look||!WalkNWashSceneState.TryGetActiveDragon(out _))return;
         if(phoneTest&&!phoneListed){
@@ -583,7 +583,10 @@ public sealed partial class WashAccess
         }
         if(bucketTest&&sponge&&(float)water.GetValue(sponge)>.95f){
             if(fullSince==0)fullSince=Now;
-            if(Now-fullSince>.6f){Debug.Log("[bucket] sponge full");Application.Quit();}
+            if(Now-fullSince>.6f){
+                if(BeaconTrial(keys))return;
+                Debug.Log("[bucket] sponge full");Application.Quit();
+            }
             return;
         }
         bool rinse=tool?.GetModel() is ToolModelSprayer;
@@ -805,7 +808,7 @@ public sealed partial class WashAccess
             }else if(itemCount==(itemLevel==4?5:0)&&empty&&WalkNWashSceneState.GetHighestPriorityEvaluation()!=LevelEvaluator.Evaluation.DEBRISY&&WalkNWashSceneState.GetHighestPriorityEvaluation()!=LevelEvaluator.Evaluation.BOOTSY){
                 Debug.Log($"[item] finished {slots.Length} {WalkNWashSceneState.GetHighestPriorityEvaluation()}");
                 if(!shiftTest)Application.Quit();
-                itemsFinished=true;landmark=null;moved=Now;return;
+                itemsFinished=true;mark=null;moved=Now;return;
             }
             if(wanted!="Взять: Перо"&&wanted!="Положить перо")
                 wanted=itemLevel==4?(empty?"Взять":NameOf(tool)=="Аптечка"?"Поставить":"Наложить"):empty?"Снять":"Контейнер";

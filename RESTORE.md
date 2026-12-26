@@ -38,6 +38,24 @@ Run `bash tests/audio_profile.sh` separately. It builds an isolated test app, op
 
 For a trusted previous build in this checkout, `bash tests/audio_profile.sh --reuse RUN_DIRECTORY` checks its source list, test DLL digest and code signature before starting. Use an idle test bundle. Without arguments the script builds fresh.
 
+### Live beacon regression
+
+Start with no running game, build or WASH_ settings. Run these commands from the checkout in Bash. This test uses an isolated profile. It stops at the sponge during Ryan's first visit.
+
+```bash
+set -e
+mkdir -p .wash-runs
+run=$(mktemp -d "$PWD/.wash-runs/beacon-XXXXXXXX")
+WASH_BEACON=1 bash bucket.sh "$run/game.log"
+python3 -B tests/verify_beacon.py "$run/game.log"
+dotnet run --project tests
+python3 -B tests/check_live_capture.py
+```
+
+The keyboard walk checks all five placement locations, fills and returns the bucket, selects the wetting interaction and dips the sponge. With that selection still active the probe sets the preceding detour label and sends R. It then supplies the two reported level changes and the empty and full boundaries. Verify the R and O lines with directions, since a nearby object or a successful dip can produce a similar message. The temporary light fixture tests the stock component on a shared transform and its removal. It never changes a level asset. Test speech here is logged with synthesis muted.
+
+The normal Russian and English build checks inspect the shipped assemblies for live selection, scene interaction types, scan and speech dispatch paths. Review the first-shift Manual recording with `python3 -B live_ryan.py TAKE --mode guided --check-only`. The check flags inconsistent water reports between confirmed dips and refills, including the two known failures in the original Manual take. Keep recordings and timing-specific masks separate when making a new take.
+
 ### Focused sprayer return diagnostic
 
 Set `PREVIOUS_LOG` to the path of a verified isolated campaign log at index 6. Run this in Bash from the checkout root with the test app idle. It measures pickup and return with virtual keys and a fixed clock. The setup walk uses internal coordinates to reproduce the previous return position.

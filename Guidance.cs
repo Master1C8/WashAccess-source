@@ -48,7 +48,7 @@ public sealed partial class WashAccess
         if(leftRoom&&end.x> -4){
             Via(-6,-8,"Выход в зал");
         }
-        if(landmark==window.transform||landmark.GetComponent<InteractablePhone>()){
+        if(mark.Item==window||mark.Item is InteractablePhone){
             if(leftRoom||pos.z> -10.5f)Via(5,-8,"Проход к окну");
             if(leftRoom||pos.z> -12.5f)Via(5,-13.3f,"У окна");
         }else if(!leftRoom&&pos.z< -10.5f&&end.z>=-10.5f){
@@ -69,13 +69,13 @@ public sealed partial class WashAccess
             Via(4,-8,"К проходу напротив крана");
             Via(4,5,"Вдоль мойки");
         }
-        if(pos.z<0&&landmark.TryGetComponent<InteractableToolEquip>(out var socket)&&
+        if(pos.z<0&&mark.Item is InteractableToolEquip socket&&
            (placeFlag?.GetValue(socket) as string=="PlacedMountForUse"||socket.name=="InteractableDateFoodBasketGet")){
             float side=pos.x<0?-3.6f:3.6f;
             Via(side,-2,"Обойдите дракона сбоку");
             Via(side,3.6f,"К голове дракона");
         }
-        if(landmark.GetComponent<InteractableDismissButton>()){
+        if(mark.Item is InteractableDismissButton){
             if(pos.x> -2.6f)Via(-3.9f,-8.6f,"Перед кнопкой ворот");
         }
     }
@@ -83,7 +83,7 @@ public sealed partial class WashAccess
         if(!landmark)return pos;
         // Once an ordinary interaction is in range the player's next action
         // is to face it. The physical rack itself need not be walkable.
-        if(landmark.TryGetComponent<Interactable>(out var item)&&
+        if(mark.Item is Interactable item&&
             Reach.InFocusRange((landmark.position-pos).magnitude,item.interactsWithHand)){
             route.Clear();turn="";walkingPath.until=0;
             return landmark.position;

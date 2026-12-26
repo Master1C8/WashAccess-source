@@ -82,12 +82,13 @@ public sealed partial class WashAccess
         var diff=best.transform.position-pos;
         var local=Quaternion.Inverse(rot)*diff;
         BucketTone(local,best==underTap);
-        if(k.oKey.wasPressedThisFrame){
-            Say(PlaceName(best)+". "+AimHint(local));
-            announcedPlace=best;
-        }else if(best!=announcedPlace&&Now-placeSince>.2f&&!Busy()&&!DialogCommands.IsDialogueRunning&&
+        bool ask=k.oKey.wasPressedThisFrame;
+        if(ask||best!=announcedPlace&&Now-placeSince>.2f&&!Busy()&&!DialogCommands.IsDialogueRunning&&
                  Interactable.GetCachedInteractable()!=best){
-            Say((stool?"Поставить табурет ":"Место ")+PlaceName(best)+". "+Direction(yaw*diff));
+            string prefix=ask?"":stool?"Поставить табурет ":"Место ";
+            string suffix=". "+(ask?AimHint(local):Direction(yaw*diff));
+            SayLive(()=>heardPlace==best&&CurrentTool(tool)&&Usable(best,tool)&&!best.placedModelActive?
+                prefix+PlaceName(best)+suffix:null);
             announcedPlace=best;
         }
     }

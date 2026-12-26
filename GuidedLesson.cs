@@ -87,7 +87,7 @@ public sealed partial class WashAccess
         var target=next.target;
         if(Now>keyboardDeadline){LessonFail("Cannot reach "+ActionName(next)+" "+pos+" "+markName);return;}
         bool placing=next.tool.GetModel() is ToolModelBucket;
-        if(!placing&&landmark!=target.transform){
+        if(!placing&&mark?.Item!=target){
             travelling=false;
             if(quiet){
                 // Cycle real landmarks. The wet sponge and sprayer are near

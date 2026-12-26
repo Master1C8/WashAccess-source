@@ -17,12 +17,12 @@ public sealed partial class WashAccess
         else if(held is "Палка" or "Ботинок")Say(held+" в руках. Удерживайте Ар для поиска контейнера. Кью — проверить цель. Латинская Е — выбросить.");
         else if(held=="Свободные руки"&&itemKind is "Палка" or "Ботинок"&&itemCount>0)
             Say("Удерживайте Ар и поворачивайтесь, чтобы найти предмет на драконе. Точка с запятой — выбрать цель. Латинская Е — снять. Отнесите предмет в контейнер.");
-        else if(held=="Свободные руки"&&landmark&&landmark.GetComponent<InteractableWaterSource>())
+        else if(held=="Свободные руки"&&mark?.Item is InteractableWaterSource)
             Say("Кран. Поставьте ведро под кран. Свободными руками наведитесь на кран и удерживайте латинскую Е. Шифт и Ти — проверить ведро.");
-        else if(landmark&&landmark.GetComponent<InteractableDragonWindow>())
+        else if(mark?.Item is InteractableDragonWindow)
             Say("Окно. Удерживайте Ар для маяка. Нажмите латинскую Е для разговора. После разговора найдите кнопку ворот через Эн.");
-        else if(landmark&&landmark.GetComponent<InteractableDismissButton>())
-            Say(Describe(landmark.GetComponent<InteractableDismissButton>())+". Когда кнопка активна, наведитесь и удерживайте латинскую Е.");
+        else if(mark?.Item is InteractableDismissButton)
+            SayMark(". Когда кнопка активна, наведитесь и удерживайте латинскую Е.");
         else if(PicnicVisit()&&(held=="Корзинка для пикника"||held=="Свободные руки"||IsFood(held)))
             Say("Пикник. Точка с запятой — выбрать корзинку, место или еду. Ар — маяк. Кью — проверить действие. Латинская Е — выполнить. Ти — содержимое корзинки. Шифт и Ви — повтор реакции.");
         else if(held=="Станок"||held=="Свободные руки"&&WalkNWashSceneState.GetFlag("HasMountFrame")&&StationVisit())
@@ -47,7 +47,7 @@ public sealed partial class WashAccess
                 (name!="Перо феникса"||e.placedModelActive||(string)placeFlag.GetValue(e)=="HasPhoenixFeather")&&
                 (bool)canUse.Invoke(e,new object[]{tool}));
         if(!eq){Say("Нет доступного действия. "+name);return;}
-        landmark=eq.transform;markName=Describe(eq);Plan(pos);
-        Say(markName+". "+Bearing(pos,rot));
+        SelectMark(eq,pos);
+        SayBearing(pos,rot);
     }
 }

@@ -19,6 +19,10 @@ Every WashAccess lesson has two complete recordings. Both start at the same poin
 1. **Assisted • F1–F4** — F1 lists the available controls. F2 describes the situation. F3 explains the next step. Tap F4 for one action or hold it for a sequence. When help stops for a conversation, choose the answer yourself.
 2. **Manual • F2 and F3** — Use F2 for status and F3 for directions. These are the only function keys pressed. F3 still mentions the optional F4 shortcut. Use N or Shift + N to select a landmark, hold R for its beacon, move with WASD, aim with IJKL and interact with E. Hold Y for surface radar, add O for corrections and use Enter to scrub or spray.
 
+**Checking a selected object.** Press O to hear your heading and the current landmark description. After a detour, R reads the target again using its current state. For example, keep the bucket selected while wetting the sponge. The next announcement uses the remaining water. Shift + T locates the bucket. Z repeats the last message, including its original numbers.
+
+The original Manual recording has two outdated bucket readings. At 05:30 the bucket holds 30%, and at 08:24 it holds 11%. These corrections apply to both editions of the recording.
+
 Both use the in-game voices and effects. Period advances a line, Tab moves between answers and Enter confirms. The virtual keyboard follows a script with access to game state. The older mixed leg comparison is a separate demonstration. See [recording and checks](RESTORE.md#recording-the-first-shift-tutorial).
 
 ## Четыре основные клавиши

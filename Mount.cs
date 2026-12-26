@@ -38,7 +38,7 @@ public sealed partial class WashAccess
             .Where(e=>IsFood(NameOf((Tool)equipped.GetValue(e)))&&!e.GetComponentInParent<WalkNWashDragonDescriptor>()).ToArray();
         if(picnicFood.Length==0){picnicFood=null;return;}
         basketReady=true;
-        landmark=null;toolName=NameOf(ToolManager.GetCurrentTool());
+        mark=null;toolName=NameOf(ToolManager.GetCurrentTool());
         stage=StationHint();
         Say("Корзинка установлена. "+BasketContents());
     }
@@ -134,10 +134,9 @@ public sealed partial class WashAccess
             Say(status!=""?status:held!="Свободные руки"?"Сначала освободите руки":"Сейчас нет доступных действий со станком");
             return;
         }
-        int i=goals.FindIndex(x=>x.transform==landmark);
+        int i=goals.FindIndex(x=>x==mark?.Item);
         var next=goals[i<0?0:(i+goals.Count+(reverse?-1:1))%goals.Count];
-        landmark=next.transform;markName=Describe(next);
-        Plan(pos);
-        Say(markName+". "+Bearing(pos,rot));
+        SelectMark(next,pos);
+        SayBearing(pos,rot);
     }
 }

@@ -747,3 +747,21 @@ Review used uncropped quality-80 WebP copies with a maximum edge of 1280 pixels.
 - Close views — `b9c655b7021ff49c59d1f82584dc73e2c2ccbb543f71483fb2df7ddfe241ba27`
 - Tracking samples — `8b33ae0b1c340cdb91c2855adc5ff3086869a2adc91af0ff758548907759d312`, `55751160d81439532c2fe065c46d00b3a9ea7fc24eac0778969545f4d5f74e68`
 - Delivery sheet — `8288636bcad85e87fdb6f3f5e3ebf5ed1a8f263bbe3aba0888595a02ff112145`, WebP `35ae52a35d95be64b40e6c11737decb9cf385ca058f0686e8a3c29f1e180f818`. The two full views were sampled at 532 and 1029 seconds. The other samples use game tile bounds x=489 y=100 w=462 h=260 in 01 and x=408 y=84 w=385 h=216 in 02.
+
+### Live landmark descriptions — 27 December 2026
+
+The published Manual recording announced 50% at 05:30.208 after a confirmed dip to 30%, then 20% at 08:23.750 after a dip to 11%. The same values appeared in the Russian speech requests, English playback log, AAC track and captions. The first divergence was the landmark description stored at selection. The route reused that text after leaving a detour. The focus reading rebuilt it from the bucket. The recordings are unchanged. The first-visit Manual capture check now flags both original inconsistencies and accepts a confirmed refill.
+
+The [beacon test](RESTORE.md#live-beacon-regression) uses Drag’N Wash 11/4/2026_317a98f0 on arm64 macOS 27.3. The first isolated walk passed all five placement locations and a real 100% to 90% dip. The same wetting target stayed selected for controlled 50% to 30%, 20% to 11%, empty and full inputs. Both the R route transition and O query reported the current amount. The driver supplied the prior detour state. A natural obstacle and the original camera trajectory were not replayed. The disposable test substituted logs for game speech and used scene state to steer. The English formatter and installed English voice library separately rendered the two new directional reports. Both percentages were intelligible in the samples. This did not exercise Unity mixing, physical input or independent blind play.
+
+Both signed player builds passed the assembly checks for all ten direct interaction types, selection sources, scan callbacks and speech refresh. The 115 unit checks include queued updates, retry, explicit repeat, changing or losing a target during voice preparation and clearing the queue on scene change. The compiled type checks cover routing to a live description and do not assert the content of every possible state in later visits.
+
+| Build | WashAccess.dll SHA-256 |
+| --- | --- |
+| Russian player | `38f379f63e8490ce78710b4848573b9be740d84f995023b4fc3fb24a19ee3985` |
+| English player | `fef49b284d5df1ce08bfe22bcaa87126f4835276c71fe9aa69969d179c45ec88` |
+| First bucket walk | `e5e7ba4bae3ebe484d788dd7e4b7698ca0cee90a1614883ab41bcb9684859c52` |
+| Bucket walk with light switches | `5b280908b032f779be05e746572eccdea2318e2cde468137cbb31ed977fc6fc0` |
+| Final bucket walk | `e0e9c01338800526cb7de57ff80f3f0254a86afd6dd78eaf638907c9cdef1f4e` |
+
+Both successful walks with the light fixture checked 57 scene components in nine classes, plus the current dragon's head. For active components the check compared the landmark text to the current game description. Inactive targets had no name. Ryan's scene has no light switch. Two temporary stock switches on one transform controlled different lights. Changing, disabling, enabling and removing the selected switch never substituted the neighboring switch or a head target. The first fixture attempt expected the status alone. The corrected assertion checks both status and action. Injecting either original stale percentage into an otherwise passing R log failed the corresponding directional check.

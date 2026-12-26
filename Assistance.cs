@@ -81,12 +81,12 @@ public sealed partial class WashAccess
         stepNow=next;deadlineAt=Now+25;
         initialValue=next.kind==Work.Rinse?soap:clean;
         if(next.target){
-            landmark=next.target.transform;markName=Describe(next.target);
-            Plan(LookController.GetLookPosition());
+            SelectMark(next.target,LookController.GetLookPosition());
         }else radarPoint=null;
         // The water level is announced on contact. Avoid a second, stale count in a chain.
         if(press.Chaining&&next.target is InteractableWetSponge)return;
-        Say("Помогаю. "+(next.target?markName:next.kind==Work.Scrub?"Мою участок":"Смываю пену"));
+        if(next.target)SayMark("","Помогаю. ");
+        else Say("Помогаю. "+(next.kind==Work.Scrub?"Мою участок":"Смываю пену"));
     }
     void FinishedStep(){
         var last=stepNow;
@@ -163,7 +163,7 @@ public sealed partial class WashAccess
             return;
         }
         if(!Usable(item,stepNow.tool)){CancelAssist(ChangedStep);return;}
-        if(landmark!=item.transform){landmark=item.transform;markName=Describe(item);Plan(pos);}
+        if(mark?.Item!=item)SelectMark(item,pos);
         if(Interactable.GetCachedInteractable()==item&&(!item.interactsWithHand||HandOnTarget(item,pos,rot))){
             if(item.interactsWithHand){BeginUse(true);return;}
             var source=FindFirstObjectByType<Interacter>();

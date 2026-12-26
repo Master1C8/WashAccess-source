@@ -174,3 +174,47 @@ Check(q.Next(13,false)?.Text=="F3"&&!q.Pending,"latest function key supersedes e
 Check(VisitDeadline.RyanFrame(0,false)&&VisitDeadline.RyanFrame(0,true),"Ryan present or leaving before save");
 Check(VisitDeadline.RyanFrame(1,true),"final Exited frame after original save is valid");
 Check(!VisitDeadline.RyanFrame(1,false)&&!VisitDeadline.RyanFrame(2,true),"reject a new visitor and any later save");
+
+// State changes between selecting the object, releasing a blocked queue
+// and preparing speech. An explicit repeat keeps the last spoken text.
+var live=new SpeechQueue();
+string state="50";
+string ReadState()=>state;
+live.Post(state,0,Cue.Hint,0,ReadState);
+state="30";
+var heading=live.Next(.1f,false);
+Check(heading.Text=="30","beacon reads 30 after selecting 50");
+live.Started(heading);
+state="20";
+Check(live.Last.Text=="30","explicit repeat keeps original reading");
+live.Post(state,0,Cue.Request,1,ReadState);
+var pending=live.Next(1,false);
+state="11";
+live.Retry(pending);
+var retry=live.Next(1.1f,false);
+Check(retry.Text=="11","retry reads 11 after selecting 20");
+state="empty";
+Check(retry.Resolve()&&retry.Text=="empty","refresh during voice preparation");
+state="full";
+Check(retry.Resolve()&&retry.Text=="full","refill while still selected");
+live.Post(state,0,Cue.Request,2,ReadState);
+state=null;
+Check(live.Next(2.1f,false)==null&&!live.Pending,"gone target drops queued speech");
+state="off";
+live.Post(state,0,Cue.Request,3,ReadState);
+state="on";
+Check(live.Next(3.1f,false).Text=="on","switch state read at dispatch");
+string FormatState(string value)=>"level "+value;
+state="20";
+live.Post(state,0,Cue.Request,4,ReadState);
+live.Started(live.Next(4,false));
+state="11";
+Check(!live.ReadyToPlay("level 20",FormatState)&&live.Pending,"discard prepared voice and queue changed level");
+live.Started(live.Next(4.1f,false));
+Check(live.ReadyToPlay("level 11",FormatState)&&!live.Pending,"accept current prepared level once");
+state=null;
+Check(!live.ReadyToPlay("level 11",FormatState)&&!live.Pending,"drop removed object during synthesis");
+live.Post("gate",0,Cue.Request,5);
+live.Started(live.Next(5,false));
+live.Reset();
+Check(!live.ReadyToPlay("gate",FormatState)&&!live.Pending,"scene reset discards prepared voice");
