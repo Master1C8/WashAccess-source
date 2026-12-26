@@ -349,7 +349,8 @@ public sealed partial class WashAccess
         }
         var keys=new List<Key>();
 #if MOVIE_BUILD
-        if(recording&&Now<movieWait)moved=Now;
+        if(lesson)LessonKeys(keys);
+        else if(recording&&Now<movieWait)moved=Now;
         else
 #endif
 #if DEMO_BUILD

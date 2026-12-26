@@ -32,7 +32,7 @@ public sealed partial class WashAccess
         var recorder=listener?listener.gameObject.AddComponent<DemoAudio>():null;
         int rate=AudioSettings.outputSampleRate;
         if(recorder)recorder.Begin(folder,rate);
-        Debug.Log($"[movie] start {Screen.width}x{Screen.height} rate={rate} listener={listener}");
+        Debug.Log($"[movie] start {UnityEngine.Screen.width}x{UnityEngine.Screen.height} rate={rate} listener={listener}");
         float start=movieStart;
         int last=-1;
         var eof=new WaitForEndOfFrame();

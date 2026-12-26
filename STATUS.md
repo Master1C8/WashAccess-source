@@ -4,6 +4,20 @@
 Запуск, [выбор маяка](README.md#как-выбрать-маяк), клавиши, прохождение
 и сборка описаны в [README](README.md).
 
+## First-shift video with Ryan
+
+The two local editions in `Видео/Первая смена с Райаном/` are `С диктором.mp4` and `Без диктора.mp4`. The English guide has 32 spoken prompts. The first edition adds 20 commentary lines. Each has English captions and a second stereo track with game and accessibility effects only. The first shift is played at normal speed. A 12-second recap follows Ryan's exit. The original 3×3 demos remain separate.
+
+The new 3×2 layout keeps severe acuity loss, original view, tunnel vision, silhouettes, low contrast and light perception. The two blind-spot views and the audio-only tile have been removed. The examples illustrate visual effects and do not predict any individual player's vision. A virtual keyboard drives the isolated movie build, including dialogue choices. The English audio was edited to the input and game log. These files illustrate the four controls and do not establish independent play or live speech intelligibility.
+
+Capture `.movie-ryan-IoAOMu2O` on macOS used movie DLL `7119723aed7f14d388c734054ae963d13139b886c6e908869e22d28cdb57e6a5`. The capture contains 12,105 consecutive frames and 24,209,408 stereo sample pairs. The invitation at the window occurred at 10.792 s. The two positional alerts occurred at 199.042 s and 432.917 s. The helper refilled the bucket, resumed after four cold-water reactions, reached the outro, opened the exit and stopped at the first save. The isolated slot SHA-256 matches the first-visit test below. The next visitor never started. Steam was offline. Unity logged thread finalization warnings after closing the recording.
+
+Both exports passed full video and audio decoding on macOS 27.3 with FFmpeg 9.1. Each has 12,393 frames at 24 fps, 1920×1080, lasting 516.375 s. The video streams and effects-only tracks match across editions. The two rising cues were detected in all four decoded stereo streams. The shortest of the 23 marked instruction-to-action intervals is 1.38 s. The first mux exposed eight chapters through the Nero atom but only one QuickTime chapter sample. A 24,000 Hz movie time base fixed the overflow. Verification now requires eight samples spanning the entire film in addition to the chapter names and start times.
+
+The invitation and spray commentary were spot-checked by ear. The grid and recap were reviewed as 1280×720 quality-80 WebP previews of uncropped 1920×1080 frames. The source PNG hashes were `b1325e0901f929db0c4ee63aa7fc6db5cf9deb9ef43bf8836f30a5ff64f87f67` for the grid proof and `6eb37d7609a61cb178b9d6e4cea28505c9f12947fc6fb51b2a625f487265a695` for the final card. Full listening and interactive chapter selection in QuickTime remain untested.
+
+See [recording and verification](RESTORE.md#recording-the-first-shift-tutorial).
+
 ## Four primary keys
 
 See the [player guide](README.md#четыре-основные-клавиши), [coverage](COVERAGE.md#four-primary-keys) and [first-visit test](RESTORE.md#checking-the-four-keys-through-ryans-first-visit). This change starts at 62326cd. Testing stops at the save immediately following Ryan's first visit. Older campaign results below do not describe F4 coverage.

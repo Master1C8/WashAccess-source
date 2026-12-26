@@ -63,13 +63,26 @@ public sealed partial class WashAccess : MonoBehaviour
     static readonly bool recoveryTest=Environment.GetEnvironmentVariable("WASH_RECOVERY")=="1";
     static bool faultVoice,faultRadar;
 #endif
+#if MOVIE_BUILD
+    // AudioRenderer renders one fixed interval per frame, even when the
+    // machine needs longer to capture the image. Timestamp input on that clock.
+    static float Now=>lesson?Time.frameCount/24f:Time.realtimeSinceStartup;
+#else
     static float Now=>Time.realtimeSinceStartup;
+#endif
     static readonly string profile=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Personal),
         "Library","Application Support",demo?"org.washaccess.demo/"+Guid.NewGuid().ToString("N"):test||probe?"org.washaccess.test/"+Guid.NewGuid().ToString("N"):"org.washaccess.prototype");
     public static string Profile()=>profile;
     public static void Install(){
         if(self) return;
 #if TEST_BUILD
+#if MOVIE_BUILD
+        if(lesson){
+            Time.captureFramerate=24;
+            QualitySettings.vSyncCount=0;
+            Application.targetFrameRate=-1;
+        }else
+#endif
         if(walk&&fixedFrames){
             Time.captureDeltaTime=1f/60f;
             Debug.Log("[clock] diagnostic fixed 60 Hz");
@@ -101,6 +114,11 @@ public sealed partial class WashAccess : MonoBehaviour
         s=Plain(s);
 #if MOVIE_BUILD
         if(self&&s!="")self.MovieEvent("speech",s);
+        if(lesson&&s!=""){
+            if(self&&self.recording)self.LessonSpeech(kind,s);
+            lastSpeech=s;lastRole=role;
+            return;
+        }
 #endif
         if(test||probe)Debug.Log("[WA] "+s);
         if(s=="")speech.Reset();
@@ -485,5 +503,10 @@ public sealed partial class WashAccess : MonoBehaviour
         }
     }
 #endif
-    void OnApplicationQuit(){Say("");}
+    void OnApplicationQuit(){
+#if MOVIE_BUILD
+        if(lesson)CloseLesson();
+#endif
+        Say("");
+    }
 }

@@ -82,7 +82,7 @@ public sealed partial class WashAccess
         return true;
     }
     Texture2D Mask(){
-        int w=Mathf.RoundToInt(256f*Screen.width/Screen.height);
+        int w=Mathf.RoundToInt(256f*UnityEngine.Screen.width/UnityEngine.Screen.height);
         if(maskWidth!=w){
             foreach(var t in masks)if(t)Destroy(t);
             Array.Clear(masks,0,masks.Length);maskWidth=w;
@@ -110,10 +110,10 @@ public sealed partial class WashAccess
         if(soft){soft.Release();Destroy(soft);}
     }
     void Blur(Rect screen){
-        if(!capture||capture.width!=Screen.width||capture.height!=Screen.height){
+        if(!capture||capture.width!=UnityEngine.Screen.width||capture.height!=UnityEngine.Screen.height){
             ReleaseCapture();
-            capture=new RenderTexture(Screen.width,Screen.height,0);
-            soft=new RenderTexture(Mathf.Max(1,Screen.width/14),Mathf.Max(1,Screen.height/14),0);
+            capture=new RenderTexture(UnityEngine.Screen.width,UnityEngine.Screen.height,0);
+            soft=new RenderTexture(Mathf.Max(1,UnityEngine.Screen.width/14),Mathf.Max(1,UnityEngine.Screen.height/14),0);
             soft.filterMode=FilterMode.Bilinear;
         }
         var prior=RenderTexture.active;
@@ -124,7 +124,7 @@ public sealed partial class WashAccess
     void OnGUI(){
         if(!showing||menu!="Menu_Unpaused"||Event.current.type!=EventType.Repaint)return;
         GUI.depth=-10000;
-        var screen=new Rect(0,0,Screen.width,Screen.height);
+        var screen=new Rect(0,0,UnityEngine.Screen.width,UnityEngine.Screen.height);
         if(vision==7){
             GUI.color=Color.black;
             GUI.DrawTexture(screen,Texture2D.whiteTexture);
@@ -135,14 +135,14 @@ public sealed partial class WashAccess
         if(!showHUD||vision==7&&Now>blackAt)return;
         titleStyle??=new GUIStyle(GUI.skin.label){fontStyle=FontStyle.Bold};
         noteStyle??=new GUIStyle(GUI.skin.label);
-        float u=Mathf.Min(Screen.width/1000f,Screen.height/560f);
+        float u=Mathf.Min(UnityEngine.Screen.width/1000f,UnityEngine.Screen.height/560f);
         titleStyle.fontSize=Mathf.RoundToInt(22*u);noteStyle.fontSize=Mathf.RoundToInt(16*u);
         titleStyle.normal.textColor=Color.white;noteStyle.normal.textColor=new Color(.82f,.91f,.96f);
-        float top=Screen.height-111*u;
+        float top=UnityEngine.Screen.height-111*u;
         GUI.color=new Color(.035f,.06f,.095f,.96f);
-        GUI.DrawTexture(new Rect(0,top,Screen.width,111*u),Texture2D.whiteTexture);
+        GUI.DrawTexture(new Rect(0,top,UnityEngine.Screen.width,111*u),Texture2D.whiteTexture);
         GUI.color=Color.white;
-        void Line(float offset,string text,GUIStyle style)=>GUI.Label(new Rect(22*u,top+offset*u,Screen.width-44*u,32*u),text,style);
+        void Line(float offset,string text,GUIStyle style)=>GUI.Label(new Rect(22*u,top+offset*u,UnityEngine.Screen.width-44*u,32*u),text,style);
         string status=demoDone?"Конец показа":demoPaused?"Автоигра остановлена":autoVision?"Автопоказ":"Ручной выбор";
         Line(5,visionNames[vision]+"    ·    "+status,titleStyle);
         Line(40,demoDone?demoResult:"Условная симуляция. "+visionNotes[vision],noteStyle);
