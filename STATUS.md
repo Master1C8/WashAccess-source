@@ -575,3 +575,6 @@ ab72b10, campaign-DlF9O6KP, DLL 40c06c4b6718038d0a558c99592bc9f0a639825b21ec7be3
 
 ### 06.4 Clock preflight
 cdb0b42, campaign-cuUDrCQm. Inconclusive. Unity reported a frame interval of approximately 10 microseconds at time scale 1 for over four wall minutes. The visitor could not reach the window. The task-owned run was stopped before interaction. Detect this failure across a five-second wall interval during arrival, without changing speed, player settings or save data.
+
+### 06.5 Fifth continuous attempt
+dcc7639, campaign-mueif8h7, DLL ae5c1e4b4674a36619da6c492967200a9c35781dcf7a324a3124fc3d0f92568c. Eleven ordered departures and save reads on one profile. The third wash reached soap 0.1786 without reproducing the same 30-pixel case. The fifth completed all bandages and reached clean 0.8019 and soap 0.1958. The twelfth reached clean 0.8034 and soap 0.1738, then WalkingToExit, but the application quit before Exited. Save remains at 11. The timing is consistent with the 530-second test limit, which lacked a diagnostic. Separate bounded completion, gate and departure allowances now start only upon progress. No change to the game's thresholds or the scrub limit. Log explicit watchdog failures and reject them.

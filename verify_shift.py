@@ -12,7 +12,7 @@ if len(profiles) != 1:
 profile = Path(profiles[0]).resolve()
 if profile.parent != base.resolve() or not re.fullmatch("[0-9a-f]{32}", profile.name):
     sys.exit("Unexpected test profile")
-failure = re.search(r"^.*(?:Exception:|surface unavailable|radar retry scheduled|\[clock\] stalled|\[walk\] stuck|Invalid dragon state transition:|\[campaign\] unexpected).*$", log, re.M)
+failure = re.search(r"^.*(?:Exception:|surface unavailable|radar retry scheduled|\[clock\] stalled|\[watchdog\]|\[walk\] stuck|Invalid dragon state transition:|\[campaign\] unexpected).*$", log, re.M)
 if failure:
     sys.exit("Unexpected failure in Unity log: " + failure[0])
 campaign = "--campaign" in sys.argv

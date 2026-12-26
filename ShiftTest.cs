@@ -313,7 +313,10 @@ public sealed partial class WashAccess
             Debug.Log($"[shift] t={Now-beganWash:F1} clean={clean:F3} soap={soap:F3} water={(rinse?0:(float)water.GetValue(sponge)):F2} site={station} pos={pos} dest={radarPoint} aim={yaw:F0}/{pitch:F0} off={off} {surfaceText}");
             nextReport=Now+1;
         }
-        if(Now-beganWash>(itemLevel==14?785:HighVisit?310:220)&&!washed){ReportMap();Application.Quit();}
+        if(Now-beganWash>(itemLevel==14?785:HighVisit?310:220)&&!washed){
+            Debug.LogError($"[watchdog] scrub index={itemLevel} elapsed={Now-beganWash:F1} clean={clean:F4} soap={soap:F4}");
+            ReportMap();Application.Quit();
+        }
     }
 }
 #endif

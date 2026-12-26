@@ -2,10 +2,12 @@
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <OutputType>Exe</OutputType>
+    <DefineConstants>$(DefineConstants);TEST_BUILD</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../SpeechQueue.cs" />
     <Compile Include="../ConversationNotice.cs" />
     <Compile Include="../SurfaceSignal.cs" />
+    <Compile Include="../VisitDeadline.cs" />
   </ItemGroup>
 </Project>

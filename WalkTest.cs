@@ -292,6 +292,7 @@ public sealed partial class WashAccess
     Vector3 lastPos;
     float moved;
     float visitStarted;
+    readonly VisitDeadline deadline=new VisitDeadline();
     bool picnicConfirmed;
     void NextVisit(){
         Debug.Log($"[campaign] exited index={itemLevel}");
@@ -312,6 +313,7 @@ public sealed partial class WashAccess
         radarAt=-10;
         landmark=null;
         moved=Now;
+        deadline.Reset();
         visitStarted=Now-started;
     }
     void WalkTick(float elapsed){
@@ -321,7 +323,14 @@ public sealed partial class WashAccess
 #if DEMO_BUILD
         if(!DemoTick())return;
 #else
-        if(elapsed-visitStarted>(phoneTest?280:replayEnd?150:shiftTest?(itemLevel>=14?980:530):mountTest?(checkDenial?460:350):allPoses||picnicTest?260:itemTest||manualTest?210:poseTest||climbTest?160:105)){Application.Quit();return;}
+        float budget=phoneTest?280:replayEnd?150:shiftTest?(itemLevel>=14?980:530):
+            mountTest?(checkDenial?460:350):allPoses||picnicTest?260:itemTest||manualTest?210:poseTest||climbTest?160:105;
+        var state=WalkNWashSceneState.GetDragonState();
+        int milestone=!campaign?0:state==Step.WalkingToExit?3:state==Step.WaitingOnExitButton?2:done?1:0;
+        if(!departed&&deadline.Expired(elapsed-visitStarted,budget,milestone)){
+            Debug.LogError($"[watchdog] visit index={itemLevel} elapsed={elapsed-visitStarted:F1} state={state} done={done} clean={clean:F4} soap={soap:F4}");
+            Application.Quit();return;
+        }
 #endif
         if(virtualKeys==null){
             InputSystem.settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
