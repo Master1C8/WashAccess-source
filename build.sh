@@ -50,4 +50,8 @@ done
 dotnet "$sdk/$(dotnet --version)/Roslyn/bincore/csc.dll" -nologo -target:library -nostdlib -optimize+ "${refs[@]}" -out:"$dst/WashAccess.dll" *.cs
 dotnet run --project patcher -- "$lib" "$dst"
 codesign --force --deep --sign - "$app"
-codesign --verify --deep "$app"
+if [[ "$app" == "$PWD/WashAccess.app" ]]; then
+  bash checks/PlayerTalk/check.sh
+else
+  codesign --verify --deep "$app"
+fi

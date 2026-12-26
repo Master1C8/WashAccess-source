@@ -25,7 +25,9 @@ See STATUS.md for artifact identity and limits. Independent operation, intelligi
 
 ## Conversation
 
-- `talk.available` — One rising pair at the moving head and a prompt on a new opportunity. N selects the conversation, R guides, Q confirms, E talks. P queries again without a new alert. See README «Разговор с драконом».
+- `talk.window` — A visitor waiting at the window prompts the player to select the window with N and follow R. P repeats the task. E starts the conversation.
+- `talk.interrupted` — A character line or hazard can interrupt an invitation. Recheck availability before replaying it. An ordinary action confirmation waits. A consumed offer drops any pending retry. See the queue checks and the [spoken trial](RESTORE.md#checking-conversation-alerts).
+- `talk.available` — One rising pair at the moving head and a prompt on a new opportunity. N selects the conversation, R guides, Q confirms, E talks. P reads availability before the rest of the report, including after completion. See README «Разговор с драконом».
 - `talk.next` — A new dialogue ID can become available immediately after the current one. The latch tests cover busy speech, repeat suppression, a changed ID and a new opportunity after an unavailable interval. Emitter playback state was observed during a wash. Five ambient reminders preserved one invitation in campaign-HB6YKl6B. Direction and recognition require listening.
 
 ## Surface decisions and campaign evidence

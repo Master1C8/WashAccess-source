@@ -347,7 +347,8 @@ public sealed partial class WashAccess
         if(demoPaused||demoDone||!demoCheck&&DialogCommands.IsDialogueRunning&&(Busy()||announceAt>0)){moved=Now;}
         else
 #endif
-        if(uiTest)MenuTest(keys);
+        if(talkTest&&Busy())moved=Now;
+        else if(uiTest)MenuTest(keys);
         else if(Now<holdUntil)keys.Add(Key.E);
         else Drive(keys);
 #if MOVIE_BUILD

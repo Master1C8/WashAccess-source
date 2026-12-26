@@ -67,3 +67,29 @@ Check(!approach.Advanced(5,true)&&!approach.Advanced(4,true),"no credit for osci
 Check(approach.Advanced(.5f,false)&&!approach.Advanced(.2f,false),"arrival starts one dwell");
 approach.Reset();
 Check(approach.Advanced(1,true),"next waypoint resets approach");
+q.Reset();
+Start("aiming",Cue.Hint);
+Start("visitor",Cue.Invitation);
+q.Post("dry sponge",0,Cue.Action,0);
+Check(q.Next(0,true)==null,"action waits for invitation");
+q.Post("ambient",2,Cue.Dialogue,1);
+var ambient=q.Next(1,true);
+Check(ambient?.Kind==Cue.Dialogue&&q.Started(ambient),"interrupted offer needs a fresh availability check");
+Check(q.Next(1,true)==null&&q.Next(2,false)?.Text=="dry sponge","no automatic stale replay");
+q.Reset();
+Start("talk",Cue.Invitation);
+q.Post("ledge",0,Cue.Hazard,0);
+Check(q.Started(q.Next(0,true)),"hazard also interrupts the invitation");
+q.Reset();
+Start("finished",Cue.Invitation);
+q.Post("next line",1,Cue.Dialogue,10);
+Check(!q.Started(q.Next(10,false)),"completed invitation stays acknowledged");
+q.Reset();
+q.Post("old invitation",0,Cue.Invitation,0);
+q.Forget(Cue.Invitation);
+Check(!q.Pending,"consumed offer cancels pending retry");
+var completion=new ConversationNotice();
+Check(completion.Due("unread",false)&&!completion.Due("unread",true,true)
+    &&completion.Due("unread",false,true),"remind at completion even for an unread offer");
+Check(!completion.Due("unread",false,true)&&!completion.Due("unread",false)
+    &&!completion.Due("unread",false,true),"no repeat when completion flickers");

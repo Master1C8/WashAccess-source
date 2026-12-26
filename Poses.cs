@@ -193,7 +193,7 @@ public sealed partial class WashAccess
         PetFeedback();
         UpdateTask(dragon.boner);
         if(k.pKey.wasPressedThisFrame){
-            Say(TaskHint()+ItemReport()+TaskReport()+WashReport()+TalkStatus());
+            Say(TalkStatus()+TaskHint()+ItemReport()+TaskReport()+WashReport());
             return true;
         }
         if(!cycle&&!guide)return false;

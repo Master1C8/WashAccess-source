@@ -234,7 +234,7 @@ public sealed partial class WashAccess
     static string TaskHint(){
         if(Delivery())return self.DeliveryReport(NameOf(ToolManager.GetCurrentTool()));
         switch(WalkNWashSceneState.GetDragonState()){
-            case WalkNWashSceneState.DragonState.WaitingToBeLetIn:return "Посетитель у окна";
+            case WalkNWashSceneState.DragonState.WaitingToBeLetIn:return WindowPrompt;
             case WalkNWashSceneState.DragonState.WaitingOnIntroDialogue:return "Нажмите кнопку ворот";
             case WalkNWashSceneState.DragonState.WalkingToWash:return "Посетитель идёт на мойку";
             case WalkNWashSceneState.DragonState.WaitingOnExitButton:return "Откройте ворота для выхода. Выберите кнопку ворот";
@@ -243,8 +243,7 @@ public sealed partial class WashAccess
                 var stationHint=StationHint();
                 if(stationHint!="")return stationHint;
                 switch(WalkNWashSceneState.GetHighestPriorityEvaluation()){
-                    case LevelEvaluator.Evaluation.DONE:return WalkNWashSceneState.HasAvailableDialogue()?
-                        "Мойка засчитана. Выберите ориентир «Поговорить» и подойдите к голове":"Мойка засчитана";
+                    case LevelEvaluator.Evaluation.DONE:return "Мойка засчитана";
                     case LevelEvaluator.Evaluation.DIRTY:return "Осталась грязь";
                     case LevelEvaluator.Evaluation.SOAPY:return "Осталась пена. Используйте распылитель";
                     case LevelEvaluator.Evaluation.NEED_HAND_JOB:return "Осталась мастурбация. Выберите зону запятой";
@@ -300,7 +299,7 @@ public sealed partial class WashAccess
         else if(k.nKey.wasPressedThisFrame) Choose(tool,pos,inv,k.shiftKey.isPressed);
         else if(k.fKey.wasPressedThisFrame)Say(Obstacles(pos,rot));
         else if(k.tKey.wasPressedThisFrame) Say(k.shiftKey.isPressed&&!(model is ToolModelBucket)?LocateBucket(pos,rot):ToolStatus(held,model));
-        else if(k.pKey.wasPressedThisFrame) Say(TaskHint()+WashReport()+TalkStatus());
+        else if(k.pKey.wasPressedThisFrame) Say(TalkStatus()+TaskHint()+WashReport());
         else if(k.qKey.wasPressedThisFrame){
             if(waterRisk&&model is ToolModelSprayer&&!(item is InteractableJukebox)){
                 Say("На пути струи музыкальный автомат. Вас может отбросить");return;
@@ -379,7 +378,7 @@ public sealed partial class WashAccess
         string task=TaskHint();
         if(task!=stage&&!Busy()&&WalkNWashSceneState.TryGetActiveDragon(out _)&&!DialogCommands.IsDialogueRunning){
             stage=task;
-            if(task!="Ожидание"&&task!=stationSpeech) Say(task,0,Cue.Hint);
+            if(task!="Ожидание"&&task!=WindowPrompt&&task!=stationSpeech) Say(task,0,Cue.Hint);
         }
         string target=Target(item,pos,rot);
         if(target==""||(!Busy()&&target!=nearby)){

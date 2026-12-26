@@ -9,3 +9,21 @@ Use a private checkout on an APFS volume on Apple Silicon macOS. The checkout co
 5. For diagnostics, run `bash build.sh --test`. Only use the test bundle with its disposable profile. Preserve logs by choosing unique log paths. Avoid running multiple build or test scripts simultaneously.
 
 The native plugin, managed assembly and patcher are built locally. Saves, game binaries, speech models, extracted game data, temporary logs, recordings and the separate demo site are excluded from Git.
+
+## Checking conversation alerts
+
+The normal build runs `bash checks/PlayerTalk/check.sh` after signing. Run it separately from the project root to compare an existing player bundle with the current prompt. The check reads the actual managed code for window and wash invitations, both status paths, the dialogue consumption hook and the absence of the test driver. Add `--speak` to play the compiled wash prompt once through the bundled narrator and time its busy and idle states. This does not exercise Unity mixing or measure intelligibility.
+
+To exercise the in-game speech path, use a fresh log after `bash build.sh --test`. This test speaks the invitations and a synthetic interruption through the normal narrator. Other probe speech stays muted. The trial uses an isolated profile and pauses its virtual keyboard during narration.
+
+```bash
+mkdir -p .wash-runs
+run=$(mktemp -d "$PWD/.wash-runs/talk-XXXXXXXX")
+WASH_WALK=1 WASH_TALK=1 WASH_SHIFT=1 WASH_ITEMS=0 \
+  .WashAccessTest.app/Contents/MacOS/DragNWash -screen-fullscreen 0 \
+  -screen-width 800 -screen-height 500 -logFile "$run/game.log"
+python3 -B tests/verify_talk.py "$run/game.log"
+python3 -B verify_shift.py "$run/game.log" --index 0
+```
+
+For a trial interrupted during rinsing, `python3 -B tests/verify_talk.py PATH_TO_LOG --during-wash-only` checks only the window and the interrupted invitation. It cannot certify end-of-wash speech or a save.

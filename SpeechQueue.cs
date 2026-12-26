@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-internal enum Cue { Hint, Focus, Request, Action, Dialogue, Hazard }
+internal enum Cue { Hint, Focus, Request, Invitation, Action, Dialogue, Hazard }
 
 internal sealed class SpeechQueue
 {
@@ -36,6 +36,7 @@ internal sealed class SpeechQueue
         foreach(var x in waiting)if(x.Kind>next.Kind)next=x;
         if(playing&&Current!=null){
             var active=Current.Kind;
+            if(active==Cue.Invitation&&next.Kind==Cue.Action)return null;
             if(next.Kind<active||next.Kind==active&&(active==Cue.Action||active==Cue.Hazard))return null;
             if(next.Kind==Cue.Hazard&&active==Cue.Dialogue&&!waiting.Exists(x=>x.Kind==Cue.Dialogue))
                 waiting.Add(Current);
@@ -44,5 +45,9 @@ internal sealed class SpeechQueue
         return next;
     }
     internal void Retry(Line line)=>waiting.Insert(0,line);
-    internal void Started(Line line){Current=Last=line;}
+    internal bool Started(Line line){
+        bool interrupted=Current?.Kind==Cue.Invitation&&line.Kind>=Cue.Dialogue;
+        Current=Last=line;
+        return interrupted;
+    }
 }

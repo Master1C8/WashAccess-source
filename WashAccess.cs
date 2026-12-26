@@ -21,6 +21,7 @@ public sealed partial class WashAccess : MonoBehaviour
     static readonly bool test=Environment.GetEnvironmentVariable("WASH_SMOKE")=="1";
     static readonly bool walk=demo||Environment.GetEnvironmentVariable("WASH_WALK")=="1";
     static readonly bool probe=walk||Environment.GetEnvironmentVariable("WASH_PROBE")=="1";
+    static readonly bool talkTest=Environment.GetEnvironmentVariable("WASH_TALK")=="1";
     static readonly bool castTest=Environment.GetEnvironmentVariable("WASH_CAST")=="1";
 #else
     static readonly bool test=false,probe=false,castTest=false;
@@ -92,10 +93,12 @@ public sealed partial class WashAccess : MonoBehaviour
 #endif
         if(test||probe)Debug.Log("[WA] "+s);
         if(s=="")speech.Reset();
-        if(probe&&(!demo||demoCheck)&&!(castTest&&(s==""||role>=1&&role<=3))){
+#if TEST_BUILD
+        if(probe&&(!demo||demoCheck)&&!(talkTest&&(s==""||kind==Cue.Invitation||s==TalkInterruption))&&!(castTest&&(s==""||role>=1&&role<=3))){
             if(s!=""){lastSpeech=s;lastRole=role;}
             return;
         }
+#endif
         if(s==""){
             try{speak("",0);}catch(Exception e){VoiceFault(e);}
             return;
@@ -127,7 +130,7 @@ public sealed partial class WashAccess : MonoBehaviour
             }
 #endif
             if(speak(line.Text,line.Role)==0)throw new InvalidOperationException("voice rejected line");
-            speech.Started(line);
+            if(speech.Started(line)&&self)self.talkNotice.Due(null,false);
             lastSpeech=line.Text;lastRole=line.Role;
             if(voiceFailures>0)Debug.Log("[WA] speech recovered");
             voiceFailures=0;
@@ -307,6 +310,7 @@ public sealed partial class WashAccess : MonoBehaviour
         Soundscape(k);
 #if TEST_BUILD
         if(test||probe) TestTick(Now-started);
+        if(talkTest&&probe)TestTalkAudio();
 #endif
         if(k==null||sceneHint!=""&&k.hKey.wasPressedThisFrame) return;
         if(menu!=""&&menu!="Menu_Unpaused"&&(k.hKey.wasPressedThisFrame||k.bKey.wasPressedThisFrame)){

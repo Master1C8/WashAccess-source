@@ -10,6 +10,18 @@ See [repair history](#audit-repair-log), [coverage](COVERAGE.md) and [build reco
 
 Run `bash campaign.sh` from the project root. It prints the unique run directory. Check its `campaign.log` with `python3 -B verify_shift.py PATH_TO_LOG --campaign`. For a continuation use `bash campaign.sh --resume PATH_TO_PREVIOUS_LOG`. Its verification requires both `--campaign` and `--resume`. The historical root campaign.log is preserved.
 
+## Conversation alert verification
+
+The earlier local player DLL `ae55ee8dcd4f2e165968610cf7e5b697d4e9f6982670fcc9e46758ead06ef030` lacked the wash invitation. A muted probe log could not establish player delivery. The [player check](RESTORE.md#checking-conversation-alerts) rejected the intermediate DLL `d05e11eda113b3e57810d57d68c3cf6226c8dbe5307ad4ac4f14d1396a86dd54` with the old prompt. The specific build and scene heard by the player remain unknown.
+
+The window announcement and wash invitation take priority over aim hints. Dialogue and safety warnings may interrupt them. Once speech is free the current offer is checked again. Consumption clears pending retries. P reports an invitation before wash details. A still-unread offer gets one reminder upon completion. The queue and state tests include delayed delivery, interruptions, completion with the same dialogue ID and repeated completion updates.
+
+The normal player build passed the strict signature and compiled-hook checks. Player DLL SHA-256 `27428abb3152fe171205bc1ec11be929fcaf2a85fa32a654aece1cfb7f5e861d`. The original managed assembly and the isolated test build were unchanged. The player profile was absent before and after the build. All 48 deterministic checks passed. The additional reminder when a dialogue ID stays unchanged across completion is covered by the state tests.
+
+In `talk-fjDldFRT`, the test DLL `a55325ce73b6176b0578c0d9185fafdb74cf240cae073e2bfaba7b5d62ec1f3e` recorded one window invitation. During the wash the narrator was interrupted after 0.51 s. The emitter restarted, speech resumed and returned to idle after 4.28 s while the offer was still available. This test build preceded the additional same-ID reminder at completion. The process exited during rinse at 80.2% clean and 25.3% foam. The full verifier rejected the missing completion event. No end-of-wash speech, save, speaker output or listener comprehension is claimed for this run.
+
+The separate campaign `campaign-v261XWpr` at 6b1e532 recorded six saves before the seventh wash stalled at 76.44% clean. The remaining samples were concentrated around the head. The campaign audit is paused.
+
 ## Сравнительное видео 3×3
 
 `WashAccess - Real Time.mp4` (106,1 с) — запись `.movie-KLbcwy` на
