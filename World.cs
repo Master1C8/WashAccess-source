@@ -329,8 +329,11 @@ public sealed partial class WashAccess
             ScanTargets(k,tool,pos,rot,shipment,true);
         }
         else if(k.oKey.wasPressedThisFrame){
-            if(k.yKey.isPressed)Say(radarPoint.HasValue&&Now-radarAt<.4f?(radarClear?"":"Попробуйте с другой стороны. ")+AimHint(radarAim):"Нет сигнала радара");
-            else if(k.rKey.isPressed&&landmark)Say(AimHint(inv*(Guide(pos)-pos)));
+            if(k.yKey.isPressed)Say(RadarReport());
+            else if(k.rKey.isPressed&&landmark){
+                var step=Guide(pos);
+                Say(turn==BlockedRoute?turn:(turn==""?"":turn+". ")+AimHint(inv*(step-pos)));
+            }
             else Say($"Курс {Mathf.RoundToInt(rot.eulerAngles.y)}. Наклон {Mathf.RoundToInt(-Mathf.DeltaAngle(0,rot.eulerAngles.x))}."+(landmark?markName+". "+Bearing(pos,rot):""));
         }
         else if(k.rKey.wasPressedThisFrame&&!landmark&&held is "Палка" or "Ботинок")ChooseItem(tool,pos,rot,false);
@@ -338,8 +341,12 @@ public sealed partial class WashAccess
         if(!carrying&&k.rKey.isPressed&&landmark){
             string previous=turn;
             var diff=Guide(pos)-pos;
-            if(previous!=turn)Say((turn==""?markName:turn)+". "+Direction(inv*diff),0,Cue.Hint);
-            Beacon(inv*diff);
+            if(turn==BlockedRoute){
+                if(previous!=turn||k.rKey.wasPressedThisFrame)Say(turn);
+            }else{
+                if(previous!=turn)Say((turn==""?markName:turn)+". "+Direction(inv*diff),0,Cue.Hint);
+                Beacon(inv*diff);
+            }
         }
         if(Now<nextScan)return;
         nextScan=Now+.14f;

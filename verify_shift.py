@@ -101,7 +101,10 @@ if resume:
         sys.exit("Source save index mismatch")
 elif campaign and "[replay]" in log:
     sys.exit("A copied profile cannot establish an uninterrupted campaign")
-indices = range(first,15) if campaign else [] if ending else [index]
+one_visit = "--one-visit" in sys.argv
+if one_visit and (not resume or first>=14):
+    sys.exit("A single resumed visit needs a nonfinal copied slot")
+indices = [first] if one_visit else range(first,15) if campaign else [] if ending else [index]
 offset = 0
 for i in indices:
     start = offset
@@ -141,9 +144,14 @@ if ending:
         offset += len(checkpoint)
 save, = profile.glob("*/slot1/savegame.dgn")
 data = json.loads(save.read_text())
-level = 15 if campaign or ending else index+1
+level = first+1 if one_visit else 15 if campaign or ending else index+1
 if not any(entry.get("levelIndex") == level for entry in data):
     sys.exit("Shift not saved")
+if one_visit:
+    if [e.get("levelIndex") for e in data if "levelIndex" in e]!=[first+1]:
+        sys.exit("Unexpected destination slot")
+    print(f"OK: one copied visit {first+1}, exit and save. No continuous campaign result.")
+    sys.exit(0)
 if campaign or ending:
     if not any(row.get("id")=="finished_watching_alexander_sex_scene" and row.get("boolValue") for row in data):
         sys.exit("Ending not saved")

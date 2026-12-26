@@ -14,6 +14,8 @@ public sealed partial class WashAccess
     float pressAt,logAt,holdUntil;
     bool washed;
     static readonly bool campaign=Environment.GetEnvironmentVariable("WASH_CAMPAIGN")=="1";
+    static readonly bool rackTest=Environment.GetEnvironmentVariable("WASH_RACK")=="1";
+    int rackPhase;
     static readonly bool bucketTest=Environment.GetEnvironmentVariable("WASH_BUCKET")=="1";
     static readonly bool spongeTest=Environment.GetEnvironmentVariable("WASH_SPONGE")=="1";
     bool askedBucketTarget;
@@ -23,6 +25,7 @@ public sealed partial class WashAccess
     static readonly bool stoolTest=Environment.GetEnvironmentVariable("WASH_STOOL")=="1";
     bool listedStools;
     bool inventoryLogged;
+    static readonly bool settingsTrial=Environment.GetEnvironmentVariable("WASH_SAVE_TEST")=="1";
     static readonly bool soundTest=Environment.GetEnvironmentVariable("WASH_SOUND")=="1";
     float soundStart;
     bool soundMuted;
@@ -292,6 +295,8 @@ public sealed partial class WashAccess
     float maxSoap;
     Vector3 lastPos;
     float moved;
+    float headingError=180;
+    Transform headingGoal;
     float visitStarted;
     readonly VisitDeadline deadline=new VisitDeadline();
     bool picnicConfirmed;
@@ -305,6 +310,9 @@ public sealed partial class WashAccess
             return;
         }
         Debug.Log($"[campaign] saved levelIndex={saved.Value.levelIndex}");
+        if(resumeVisit&&System.Environment.GetEnvironmentVariable("WASH_ONE_VISIT")=="1"){
+            Application.Quit();return;
+        }
         departed=done=washed=crossing=tailApproach=onBack=itemsFinished=false;
         station=around=climbPhase=bucketStep=0;
         highWaterMark=high=beganWash=maxSoap=0;
@@ -324,7 +332,8 @@ public sealed partial class WashAccess
 #if DEMO_BUILD
         if(!DemoTick())return;
 #else
-        float budget=phoneTest?280:replayEnd?150:shiftTest?(itemLevel>=14?980:530):
+        // Under load a fresh profile can take over 105 seconds just to open the gate.
+        float budget=soundTest?240:phoneTest?280:replayEnd?150:shiftTest?(itemLevel>=14?980:530):
             mountTest?(checkDenial?460:350):allPoses||picnicTest?260:itemTest||manualTest?210:poseTest||climbTest?160:105;
         var state=WalkNWashSceneState.GetDragonState();
         int milestone=!campaign?0:state==Step.WalkingToExit?3:state==Step.WaitingOnExitButton?2:done?1:0;
@@ -472,10 +481,15 @@ public sealed partial class WashAccess
                     case 1:case 2:case 3:keys.Add(Key.F6);break;
                     case 4:case 5:case 6:keys.Add(Key.F7);break;
                     case 7:
+                        Debug.Log($"[acoustics] peak={echoPeak:F6} delaySamples={maxWallDelay} chestFollow={maxChestWeight:F2} closed={sawGateClosed} open={sawGateOpen} cutoff={gateFilter.cutoffFrequency:F0}");
                         Debug.Log($"[sound] peak={breathPeak:F5}/{chestPeak:F5} tail={tailTravel:F3} mode={detailMode} room={roomLevel}");
                         if(breathPeak>0&&chestPeak>0&&breath.spatialBlend==1&&joints.All(t=>t)&&
                            Vector3.Distance(breath.transform.position,joints[0].position)<.01f&&
                            detailMode==0&&roomLevel==1&&soundMuted)Debug.Log("[sound] passed");
+                        if(settingsTrial)keys.Add(Key.F6);else Application.Quit();
+                        break;
+                    case 8:
+                        Debug.Log($"[settings] leaving detail={detailMode} room={roomLevel}");
                         Application.Quit();break;
                 }
             }
@@ -873,7 +887,19 @@ public sealed partial class WashAccess
         if(recording&&wanted=="Взять: Губка"&&Now-movieStart<1.25f){moved=Now;return;}
 #endif
         Vector3 diff=(wash?radarPoint.Value:Guide(pos))-pos;
-        if(Vector3.Distance(pos,lastPos)>.4f){lastPos=pos;moved=Now;}
+        if(!wash&&turn==BlockedRoute){
+            if(Now>logAt){Debug.Log($"[walk] blocked {wanted} pos={pos}");logAt=Now+1;}
+            if(Now-moved>8){Debug.LogError("[walk] stuck "+wanted);Application.Quit();}
+            return;
+        }
+        if(Vector3.Distance(pos,lastPos)>.4f){lastPos=pos;moved=Now;headingError=180;}
+        // A stationary turn is real progress. Credit only a new best
+        // bearing for this landmark, so oscillation cannot buy extra time.
+        if(!wash&&landmark&&diff.sqrMagnitude>.001f){
+            if(headingGoal!=landmark){headingGoal=landmark;headingError=180;}
+            float angle=Vector3.Angle(rot*Vector3.forward,diff);
+            if(angle<headingError-12){headingError=angle;moved=Now;}
+        }
         if(Now-moved>(demo||itemTest||mountTest?20:8)){
             Debug.Log("[walk] stuck "+Obstacles(pos,rot));
 #if DEMO_BUILD

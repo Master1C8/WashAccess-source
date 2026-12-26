@@ -29,6 +29,7 @@ public sealed partial class WashAccess
         }
     }
     void Plan(Vector3 pos){
+        walkingPath.until=washPath.until=0;
         route.Clear();
         turn="";
         if(!guided||!landmark)return;
@@ -80,18 +81,25 @@ public sealed partial class WashAccess
     }
     Vector3 Guide(Vector3 pos){
         if(!landmark)return pos;
+        // Once an ordinary interaction is in range the player's next action
+        // is to face it. The physical rack itself need not be walkable.
+        if(landmark.TryGetComponent<Interactable>(out var item)&&
+            Reach.InFocusRange((landmark.position-pos).magnitude,item.interactsWithHand)){
+            route.Clear();turn="";walkingPath.until=0;
+            return landmark.position;
+        }
         while(route.Count>0){
             var next=route.Peek();
             var point=next.point;
             point.y=pos.y;
-            if(Vector3.Distance(pos,point)>1.05f){turn=next.label;return point;}
+            if(Vector3.Distance(pos,point)>1.05f)return Detour(pos,point,next.label);
             route.Dequeue();
         }
-        turn="";
-        return landmark.position;
+        return Detour(pos,landmark.position,"");
     }
     string Bearing(Vector3 pos,Quaternion rot){
         var diff=Guide(pos)-pos;
+        if(turn==BlockedRoute)return turn;
         var local=Quaternion.Inverse(Quaternion.Euler(0,rot.eulerAngles.y,0))*diff;
         return (turn==""?"":turn+". ")+Direction(local);
     }

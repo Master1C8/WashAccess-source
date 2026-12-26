@@ -7,7 +7,7 @@ using SceneState=WalkNWashSceneState;
 public sealed partial class WashAccess
 {
     // Each source follows a point in world space. Unity handles listener rotation and distance.
-    enum Layer { Breath, Chest, Head, Tail, FrontL, FrontR, BackL, BackR, Brush, Water, Bucket, Tap, Footing, Weather, Purr, Dip, Drips, Count }
+    enum Layer { Breath, Chest, Head, Tail, FrontL, FrontR, BackL, BackR, Brush, Water, Bucket, Tap, Footing, Weather, Purr, Dip, Drips, Reflection, Count }
     readonly AudioSource[] room=new AudioSource[(int)Layer.Count];
     readonly Transform[] joints=new Transform[8];
     readonly Vector3[] previousJoint=new Vector3[8];
@@ -16,6 +16,8 @@ public sealed partial class WashAccess
     ToolModelSponge lastSponge;
     float previousSpongeWater,nextDrop;
     Transform actor,tapPoint,gatePoint;
+    Vector3 ribSample;
+    int breathingShape=-1;
     SkinnedMeshRenderer soundSkin;
     Vector3 lastEar,petPoint;
     Quaternion earRotation;
@@ -104,18 +106,19 @@ public sealed partial class WashAccess
             if(layer==Layer.Dip)source.minDistance=3;
             source.rolloffMode=AudioRolloffMode.Logarithmic;
             source.clip=layer switch {
-                Layer.Breath or Layer.Weather or Layer.Water=>air,
+                Layer.Breath or Layer.Weather or Layer.Water or Layer.Reflection=>air,
                 Layer.Chest or Layer.Footing or Layer.Purr=>drone,
                 Layer.Bucket or Layer.Tap=>drops,
                 Layer.Dip=>dunk,Layer.Drips=>trickle,
                 _=>grain
             };
         }
+        InitAcoustics();
     }
     void QuietRoom(){
         if(!roomLive)return;
         foreach(var a in room)if(a){a.volume=0;a.Stop();}
-        roomLive=false;roomGain=0;lastSponge=null;
+        roomLive=false;roomGain=0;lastSponge=null;chestMotion.Reset();nextWallScan=0;
     }
     void ReleaseRoom(){
         QuietRoom();
@@ -152,13 +155,28 @@ public sealed partial class WashAccess
         joints[5]=Bone("hand.r")??Bone("foot_dupli_001.r");
         joints[6]=Bone("foot.l");joints[7]=Bone("foot.r");
         pitchScale=actor.name.Contains("Alexander")?.69f:actor.name.Contains("Conrad")?.84f:1.07f;
+        // Sample a point off the joint axis so rotation and scale of the
+        // rib cage are visible even when the spine pivot is stationary.
+        if(joints[1])ribSample=joints[1].InverseTransformPoint(joints[1].position+Vector3.up*.45f);
+        breathingShape=-1;
+        var mesh=d.skin.sharedMesh;
+        if(mesh)for(int i=0;i<mesh.blendShapeCount;i++){
+            var name=mesh.GetBlendShapeName(i).ToLowerInvariant();
+            if(name.Contains("inhale")||name.Contains("breath")){breathingShape=i;break;}
+        }
         breathClock=purrUntil=0;
         tapPoint=FindFirstObjectByType<InteractableWaterSource>()?.transform;
         gatePoint=FindFirstObjectByType<GateController>()?.transform;
+        BindAcoustics();
         dripAt=Now+2;
 #if TEST_BUILD
         if(walk)Debug.Log($"[room] {actor.name} pitch={pitchScale} joints={joints.Count(t=>t)} tap={!!tapPoint} gate={!!gatePoint}");
 #endif
+    }
+    string PersistAudio(){
+        if(!AccessPreferences.Save(Profile(),detailMode,roomLevel))
+            return ". Настройки не сохранены. Действуют до выхода из игры";
+        return "";
     }
     void Soundscape(Keyboard k){
         if(!SceneState.TryGetActiveDragon(out var d)||!d.skin||!d.skin.gameObject.activeInHierarchy||
@@ -169,11 +187,11 @@ public sealed partial class WashAccess
         }
         if(k!=null&&k.f6Key.wasPressedThisFrame){
             detailMode=(detailMode+1)%3;
-            Say(detailNames[detailMode]+" режим. Кью — цель, Пи — задание, Шифт Ви — реакция");
+            Say(detailNames[detailMode]+" режим. Кью — цель, Пи — задание, Шифт Ви — реакция"+PersistAudio());
         }
         if(k!=null&&k.f7Key.wasPressedThisFrame){
             roomLevel=(roomLevel+1)%4;
-            Say("Звуки окружения: "+levelNames[roomLevel]);
+            Say("Звуки окружения: "+levelNames[roomLevel]+PersistAudio());
         }
         if(roomLevel==0){QuietRoom();return;}
         if(!look)look=FindFirstObjectByType<LookController>();
@@ -192,10 +210,31 @@ public sealed partial class WashAccess
         if(DialogCommands.IsDialogueRunning||Busy())gain*=.55f;
         roomGain=Mathf.MoveTowards(roomGain,gain,dt*3);
         breathClock=Mathf.Repeat(breathClock+dt*pitchScale/4.4f,1);
+        bool stationary=SceneState.GetDragonState()==SceneState.DragonState.WaitingOnBeingWashed;
+#if TEST_BUILD
+        bool animated=false;
+#endif
+        if(stationary&&d.animator&&d.animator.isActiveAndEnabled&&d.animator.layerCount>0){
+            var cycle=d.animator.GetCurrentAnimatorStateInfo(0);
+            if(cycle.loop&&cycle.length>.25f&&cycle.length<120&&!d.animator.IsInTransition(0)){
+                breathClock=BreathMotion.Phase(cycle.normalizedTime,cycle.length,pitchScale);
+#if TEST_BUILD
+                animated=true;
+#endif
+            }
+        }
         float inhale=Mathf.Sin(Mathf.PI*Mathf.Clamp01(breathClock/.36f));
         float exhale=Mathf.Sin(Mathf.PI*Mathf.Clamp01((breathClock-.4f)/.51f));
         var nose=joints[0]?joints[0].position:d.headTransform.position;
         var chest=joints[1]?joints[1].position:d.skin.bounds.center;
+        if(joints[1]){
+            float sample=breathingShape>=0?d.skin.GetBlendShapeWeight(breathingShape)*.0005f:
+                joints[1].TransformPoint(ribSample).y-actor.position.y;
+            chestMotion.Follow(sample,dt,stationary,ref inhale,ref exhale);
+        }
+#if TEST_BUILD
+        if(walk&&stationary)ObserveMotion(d.animator,animated);
+#endif
         float facing=Vector3.Dot((nose-d.headTransform.position).normalized,(ear-nose).normalized);
         Mix(Layer.Breath,nose,(.30f*inhale+.49f*exhale)*(.78f+.22f*facing),pitchScale*(.79f+.44f*inhale+.09f*facing));
         Mix(Layer.Chest,chest,(.035f+.23f*exhale)/pitchScale,pitchScale*(.84f+.13f*inhale));
@@ -245,7 +284,7 @@ public sealed partial class WashAccess
         Mix(Layer.Bucket,ear+LookController.GetLookRotation()*new Vector3(.4f,-.55f,.6f),
             .23f*fill*Mathf.Clamp01((speed-.4f)/2),.7f+.12f*fill);
         Mix(Layer.Footing,ear-Vector3.up*1.65f,aboard&&walker&&walker.IsGrounded?.12f*Mathf.Clamp01(speed-.35f):0,.64f);
-        if(gatePoint)Mix(Layer.Weather,gatePoint.position,SceneState.GetWeatherState()==SceneState.WeatherState.Rainy?.18f:0,1.85f);
+        RoomResponse(ear,nose,dt);
         var tap=room[(int)Layer.Tap];
         if(tapPoint&&Now>dripAt){
             dripAt=Now+4.7f+.85f*Mathf.Sin(Now);

@@ -93,3 +93,55 @@ Check(completion.Due("unread",false)&&!completion.Due("unread",true,true)
     &&completion.Due("unread",false,true),"remind at completion even for an unread offer");
 Check(!completion.Due("unread",false,true)&&!completion.Due("unread",false)
     &&!completion.Due("unread",false,true),"no repeat when completion flickers");
+Check(Reach.Classify(true,1.999f,2.099f,true)==Access.Ready,"sponge at near edge of reach");
+Check(Reach.Classify(true,2f,2.1f,true)==Access.Distant,"strict two metres from cast origin");
+Check(Reach.Classify(false,1.5f,1.6f,true)==Access.Blocked,"other collider at target depth");
+Check(Reach.Classify(true,1f,1.7f,true)==Access.Blocked,"far side of the same body");
+Check(Reach.Classify(true,2.4f,2.5f,false)==Access.Ready,"sprayer uses independent range");
+Check(Reach.Better(Access.Ready,9,Access.Distant,0)&&Reach.Better(Access.Distant,9,Access.Blocked,0)
+    &&!Reach.Better(Access.Blocked,0,Access.Ready,9),"reach outranks angular preference");
+var grid=new LocalPath();
+bool Gap(int x,int z,int u,int v){
+    if(Math.Min(x,u)>2||Math.Max(x,u)<2)return true;
+    if(x==u)return Math.Min(z,v)>=2;
+    return z+(v-z)*(2f-x)/(u-x)>=2;
+}
+bool End(int x,int z)=>x==5&&z==0;
+Check(grid.Find(5,0,Gap,End,out int sx,out int sz)&&sz>0&&Gap(0,0,sx,sz),"detour clears a wall and cannot cut the corner");
+Check(!grid.Find(5,0,(x,z,u,v)=>u<2,End,out sx,out sz)&&sx==0&&sz==0,"no path across sealed wall");
+Check(grid.Find(5,0,(x,z,u,v)=>true,End,out sx,out sz)&&sx==5&&sz==0,"newly opened passage restores direct route");
+Check(!grid.Find(5,0,(x,z,u,v)=>!(x==0&&z==0),End,out sx,out sz),"blocked origin yields no waypoint");
+var dir=System.IO.Path.Combine(".wash-runs","prefs-"+Guid.NewGuid().ToString("N"));
+Check(AccessPreferences.Load(dir,out int mode,out int level)&&mode==0&&level==2,"fresh profile defaults");
+for(int m=0;m<=2;m++)for(int v=0;v<=3;v++)
+    Check(AccessPreferences.Save(dir,m,v)&&AccessPreferences.Load(dir,out mode,out level)&&m==mode&&v==level,$"restore mode {m} and level {v}");
+Check(!AccessPreferences.Save(dir,3,0)&&AccessPreferences.Load(dir,out mode,out level)&&mode==2&&level==3,"invalid update preserves prior settings");
+var settings=System.IO.Path.Combine(dir,AccessPreferences.FileName);
+Check(!AccessPreferences.Save(settings,0,1)&&AccessPreferences.Load(dir,out mode,out level)&&mode==2&&level==3,"failed write leaves existing file intact");
+System.IO.File.WriteAllText(settings,"1 9");
+Check(!AccessPreferences.Load(dir,out mode,out level)&&mode==0&&level==2,"corrupt file restores both defaults");
+System.IO.File.Delete(settings);
+System.IO.Directory.Delete(dir);
+var chest=new BreathMotion();
+float up=0,down=0;
+void MoveChest(float height,bool still=true){
+    up=.1f;down=.4f;
+    chest.Follow(height,.02f,still,ref up,ref down);
+}
+for(int i=0;i<=50;i++)MoveChest(2+i*.001f);
+Check(up>.9f&&down<.01f,"chest rise drives inhale");
+for(int i=50;i>=0;i--)MoveChest(2+i*.001f);
+Check(down>.9f&&up<.01f,"chest fall drives exhale");
+for(int i=0;i<70;i++)MoveChest(2);
+Check(chest.Weight==0&&down==.4f,"static rig returns to fallback rhythm");
+for(int i=0;i<50;i++)MoveChest(2+i*.001f,false);
+Check(chest.Weight==0,"walking stays independent of chest bob");
+Check(Acoustics.DelaySamples(3,6.43f,24000)==240&&Acoustics.DelaySamples(4,3,24000)==0,"extra path sets reflection delay");
+Check(Acoustics.GateCutoff(0)<1000&&Acoustics.GateCutoff(1)>15000&&Acoustics.RainGain(1)==1&&Acoustics.RainGain(0)<.4f,"closed gate muffles rain, open restores it");
+Check(Math.Abs(BreathMotion.Phase(1.25f,4.4f,1)-.25f)<.001f,"loop phase follows animation time");
+Check(Math.Abs(BreathMotion.Phase(1.25f,8.8f,1)-.5f)<.001f,"long idle clip supports multiple breaths");
+Check(Math.Abs(BreathMotion.Phase(1.25f,2.2f,1)-.625f)<.001f,"short idle clips avoid rapid panting");
+Check(Reach.InFocusRange(2.97f,false)&&Reach.InFocusRange(3f,false),"sprayer rack is selectable from the aisle");
+Check(!Reach.InFocusRange(3.01f,false)&&!Reach.InFocusRange(2.97f,true),"distant tools and hand actions retain separate guards");
+Check(6.77f-Reach.StopShort(.13f)<4.0f&&Reach.StopShort(.13f)>2.79f,"usable aisle inside the horizon even when rack lies beyond it");
+Check(Reach.StopShort(3.1f)==0&&Reach.StopShort(1.9f)<2.1f,"vertical offset reduces horizontal approach radius");

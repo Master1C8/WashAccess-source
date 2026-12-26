@@ -44,7 +44,7 @@ fi
 if [[ ${1:-} == --demo ]]; then
   refs+=("-define:TEST_BUILD,DEMO_BUILD" "-r:$lib/UnityEngine.IMGUIModule.dll" "-r:$lib/UnityEngine.ScreenCaptureModule.dll" "-r:$lib/UnityEngine.ImageConversionModule.dll")
 fi
-for name in mscorlib netstandard System System.Core UnityEngine.{CoreModule,AudioModule,UI,UIModule,PhysicsModule,InputLegacyModule,TextRenderingModule,AnimationModule} Unity.InputSystem Unity.TextMeshPro Assembly-CSharp YarnSpinner{,.Unity}; do
+for name in mscorlib netstandard System System.Core UnityEngine.{CoreModule,AnimationModule,AudioModule,UI,UIModule,PhysicsModule,InputLegacyModule,TextRenderingModule,AnimationModule} Unity.InputSystem Unity.TextMeshPro Assembly-CSharp YarnSpinner{,.Unity}; do
   refs+=("-r:$lib/$name.dll")
 done
 dotnet "$sdk/$(dotnet --version)/Roslyn/bincore/csc.dll" -nologo -target:library -nostdlib -optimize+ "${refs[@]}" -out:"$dst/WashAccess.dll" *.cs

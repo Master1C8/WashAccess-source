@@ -33,6 +33,7 @@ public sealed partial class WashAccess
         ++readGeneration;
         reading=mapped=sparseDirt=radarClear=false;
         pixels=null;indices=null;uv=null;
+        washPath.until=0;approachPoint=null;radarAdvice=lastAdvice="";
         radarPoint=null;radarAim=default;radarAt=textureAt=-10;
         touched=otherContact=-10;
         width=height=rubTexture=0;
@@ -76,6 +77,16 @@ public sealed partial class WashAccess
     Vector3? radarPoint;
     float radarAt;
     bool radarClear;
+    Access radarAccess;
+    readonly List<(Vector3 local,float score)> ranked=new List<(Vector3,float)>();
+    static Access ProbeStain(Vector3 eye,Vector3 point,Collider body,bool sponge){
+        var ray=point-eye;
+        float distance=ray.magnitude;
+        if(!body||distance<=.1f)return Access.Blocked;
+        ray/=distance;
+        if(!Physics.Raycast(eye+.1f*ray,ray,out var hit,distance+.08f,385))return Access.Blocked;
+        return Reach.Classify(hit.collider==body,hit.distance,distance,sponge);
+    }
     static readonly FieldInfo spraySource=typeof(ToolModelSprayer).GetField("sprayer",hidden);
     static readonly FieldInfo nozzleField=typeof(WalkNWashSplineSprayer).GetField("nozzleTransform",hidden);
     Transform nozzle;
@@ -129,8 +140,8 @@ public sealed partial class WashAccess
             }
         }
     }
-    void Radar(Vector3 pos,Quaternion aim,bool rinse){
-        radarPoint=null;
+    void Radar(Vector3 pos,Quaternion aim,bool rinse,Collider body){
+        approachPoint=null;radarPoint=null;radarClear=false;radarAccess=Access.Blocked;
         if(pixels==null)return;
 #if MOVIE_BUILD
         if(legMovie&&recording&&dirtSamples.Count>0){LegRadar(pos,aim);return;}
@@ -183,21 +194,22 @@ public sealed partial class WashAccess
                 Consider(a+(b-a)*sample.weights.x+(c-a)*sample.weights.y,sample.tex);
             }
         }
-        radarClear=false;
-        foreach(var sample in candidates.Values){
-            if(sample.score>=best)continue;
-            float distance=sample.local.magnitude;
-            var direction=aim*sample.local.normalized;
-            bool clear=Physics.Raycast(pos+.1f*direction,direction,out var hit,distance+.08f,385)
-                &&Mathf.Abs(hit.distance+.1f-distance)<.14f;
-            float score=sample.score+(clear?0:6)+(!rinse&&distance>2.04f?4:0);
-            if(score<best){best=score;target=sample.local;radarClear=clear;}
+        // A clear nearby point always wins over a distant or occluded one.
+        ranked.Clear();
+        foreach(var sample in candidates.Values)ranked.Add(sample);
+        ranked.Sort((a,b)=>a.score.CompareTo(b.score));
+        foreach(var sample in ranked){
+            var access=ProbeStain(pos,pos+aim*sample.local,body,!rinse);
+            if(!Reach.Better(access,sample.score,radarAccess,best))continue;
+            best=sample.score;target=sample.local;radarAccess=access;
+            if(access==Access.Ready)break;
         }
+        radarClear=radarAccess!=Access.Blocked;
         if(best<float.PositiveInfinity){
             radarPoint=pos+aim*target;
             radarAt=Now;
             radarAim=rinse?SprayAim(target,radarPoint.Value):target;
-            Beacon(radarAim);
+            GuideStain(pos,body,!rinse);
         }
     }
     string surfaceText="Вне тела";
@@ -362,7 +374,9 @@ public sealed partial class WashAccess
     void Surface(Keyboard k,Vector3 pos,Quaternion rot,ToolModel model){
         if(k.uKey.wasPressedThisFrame){announceRegion=!announceRegion;Say(announceRegion?"Названия областей включены":"Названия областей выключены");}
         if(k.gKey.wasPressedThisFrame){tones=!tones;Say(tones?"Звук поверхности включён":"Звук поверхности выключен");}
-        if(Now<retrySurface||Now<nextBake&&!k.qKey.wasPressedThisFrame)return;
+        if(!k.yKey.isPressed){approachPoint=null;radarPoint=null;radarClear=false;lastAdvice="";washPath.until=0;}
+        if(Now<retrySurface||Now<nextBake&&!k.qKey.wasPressedThisFrame&&!k.yKey.wasPressedThisFrame&&
+           !(k.yKey.isPressed&&k.oKey.wasPressedThisFrame))return;
         nextBake=Now+.13f;
         surfaceText="Вне тела";
         surface.volume=0;
@@ -412,7 +426,7 @@ public sealed partial class WashAccess
                 if(probe)Debug.Log($"[WA] mesh {vertices.Count}, UV {uv.Length}, faces {indices.Length/3}");
                 if(uv.Length!=vertices.Count)throw new InvalidOperationException("No UV map");
             }
-            if(radar)Radar(pos,direction,model is ToolModelSprayer);
+            if(radar)Radar(pos,direction,model is ToolModelSprayer,dragon.collider);
             var origin=pos;
             if(nozzle){
                 if(!streamHits)return;

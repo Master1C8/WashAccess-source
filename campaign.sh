@@ -6,13 +6,18 @@ run=$(mktemp -d "$PWD/.wash-runs/campaign-XXXXXXXX")
 echo "$run"
 log="$run/campaign.log"
 verify=(--campaign)
-unset WASH_REPLAY_PROFILE WASH_REPLAY_END WASH_RESUME_VISIT
+unset WASH_REPLAY_PROFILE WASH_REPLAY_END WASH_RESUME_VISIT WASH_ONE_VISIT
 if [[ $# -gt 0 ]]; then
-  [[ $# == 2 && "$1" == --resume ]]
+  [[ "$1" == --resume && ( $# == 2 || ( $# == 3 && "$3" == --one-visit ) ) ]]
   source_profile=$(python3 -B tests/continuation.py "$2" "$run")
   export WASH_REPLAY_PROFILE="${source_profile% *}"
   export WASH_RESUME_VISIT="${source_profile##* }"
   verify+=(--resume)
+  if [[ $# == 3 ]]; then
+    [[ "$WASH_RESUME_VISIT" -lt 14 ]]
+    export WASH_ONE_VISIT=1
+    verify+=(--one-visit)
+  fi
 fi
 app=.WashAccessTest.app
 git rev-parse HEAD >"$run/revision"

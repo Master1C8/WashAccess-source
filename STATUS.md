@@ -10,6 +10,32 @@ See [repair history](#audit-repair-log), [coverage](COVERAGE.md) and [build reco
 
 Run `bash campaign.sh` from the project root. It prints the unique run directory. Check its `campaign.log` with `python3 -B verify_shift.py PATH_TO_LOG --campaign`. For a continuation use `bash campaign.sh --resume PATH_TO_PREVIOUS_LOG`. Its verification requires both `--campaign` and `--resume`. The historical root campaign.log is preserved.
 
+## Reach and audio repair checkpoint
+
+The changes start from c90691e on macOS arm64. The local checks cover reach and interaction distance, a different first collider, wall openings, a sealed path, all 12 combinations of F6 and F7, failed writes, chest motion, idle phase, extra path delay and gate attenuation.
+
+The old radar gave a finite score penalty to hidden and distant samples. It could accept another collider at a similar depth. The new probe compares the first collider and hit distance with the active dragon and the tool origin. Distant visible samples rank after reachable ones. The local path search checks support and clearance in addition to the existing room waypoints. It cannot certify arbitrary obstacles, stairs, jumping or paths across the moving dragon.
+
+In repairs-iTLdWtJ2, seven1 mistook the tray lip for a wall on the way to the window. The updated sweep allows a supported rise of up to 35 cm. In seven2 the driver reached the sponge but kept its old perimeter route despite a Y approach to the head. It timed out at 61.05% clean. The test now takes temporary Y waypoints for high stains. The wash thresholds and campaign time limits are unchanged. The isolated sound-only trial now allows 240 seconds after acoustics-Gv8H2whM stopped while the dragon was walking at 105 seconds.
+
+In acoustics-tTCVsuZy both gate states and a delayed reflection were observed. F6 and F7 were restored as 1 and 1 but the original single-pivot chest tracker did not engage. The follow-up uses an off-axis point, a breathing shape where available and the animation clock during weak movement. Layer processing is limited to the mod. The rain filter acts on the added weather source. The wall effect models one delayed reflection of breathing. It is not a full-room simulation.
+
+In seven4 the driver followed five Y waypoints and reached the rinse phase at 82.18% clean. It then stopped near the sprayer at a position within the normal three-metre selection range. The planner had required a physical approach to within 1.22 m of the rack. It now returns the final bearing for nearby non-hand interactions. Hand contact checks remain in force. The isolated run used the same test save lineage as the earlier 76.44% stall.
+
+The signed test assembly `1a48e7df2045d41ec79e23f175e86b3a246abbf8dceb33f6a30b4657507d17bb` passed acoustics-bHX8qQhq. The measured Dragon-idle phase and normalized time were both 0.2189 for a 3.967 s loop. Chest motion weight stayed at zero on this rig. The animation loop supplied the timing. Source peaks for breath, chest and reflection were 0.06553, 0.02331 and 0.02205. The largest measured delay was 171 samples at 24 kHz. Both gate flags and F7 mute were observed. A second process loaded the copied preferences with detail 1 and ambience 1 after the initial 0 and 2. Four negative controls were rejected for missing reflection, missing gate transition, a mismatched phase and an incorrect settings transition. The rain filter model is unit tested. Listening, actual rainy weather, device output, other rigs and independent blind play remain unverified.
+
+In seven5 the Unity clock advanced 0.0027 s over 5.01 s at arrival. This run ended before target selection. The next trial used a 640 × 400 window with the same build and isolated input slot. The regression suite passed 87 assertions.
+
+In seven6 the game accepted the wash at 80.04% clean and 13.73% foam. The driver picked up the sprayer, rinsed and completed the conversation. It failed while returning the sprayer. Although the rack was 6.77 m away, the usable aisle was less than four metres away. The local path horizon now accounts for the usable radius and the vertical offset before choosing waypoints. The seven7 launch stalled before arrival with 0.0027 s of game progress over 5 s. The diagnostic seven8 run uses Unity batch mode with Metal and the same signed test assembly `a067b09769075db8ba73bbd4154067cc24b42428b66b1aa9d2dd1d177e4e5442`.
+
+In rack3 the signed test DLL `62672020637ab2448ae4c552669381970aca4760355a7f1d9e54d6baa859d4fd` equipped the sprayer, walked to (-2.99, 2.12, 1.80), announced the detour, followed the landmark and returned to empty hands. This was a 640 × 400 test with a fixed 60 Hz step. The source slot digest was unchanged. The exit and save after that precise post-dialogue return still need a complete visit on the final revision.
+
+The player DLL SHA-256 is `f4b726e4fae35061e372d0cb41175fe73ede09dc02c5105071db3d0e87a5d467`. Strict code signature and compiled hook checks passed. The build did not create a player profile. The original game's managed assembly and the source test save retained their checksums.
+
+The batch-mode trial timed out at 52.48% clean. Its model bounds and initial sampled geometry differed from the windowed runs, including some below-floor samples. The cause is unknown. In seven9 and seven10 the clock stalled before interaction, including with direct graphics threading.
+
+The separate rack diagnostic uses a fixed simulation step and an isolated copy of the same visit. It exercises keyboard pickup, carrying and return before washing. It cannot certify the post-dialogue state or exit. In rack1 the camera still read the stalled unscaled clock. The test now uses the same fixed step for camera input. In rack2 the yaw error dropped from 169 to 19 degrees, but the position-only watchdog ended the run before the walk. The harness now credits bounded heading improvements while stationary and retains the overall timeout.
+
 ## Conversation alert verification
 
 The earlier local player DLL `ae55ee8dcd4f2e165968610cf7e5b697d4e9f6982670fcc9e46758ead06ef030` lacked the wash invitation. A muted probe log could not establish player delivery. The [player check](RESTORE.md#checking-conversation-alerts) rejected the intermediate DLL `d05e11eda113b3e57810d57d68c3cf6226c8dbe5307ad4ac4f14d1396a86dd54` with the old prompt. The specific build and scene heard by the player remain unknown.
@@ -84,7 +110,7 @@ FFmpeg, Pillow и NumPy. Ключи `--start` и `--end` задают грани
 Маски закреплены относительно экрана. Они не отслеживают взгляд и не
 воспроизводят субъективный опыт конкретного человека.
 
-## Пространственный звук
+## Пространственный звук до обновления акустики
 
 `Immersion.cs` добавляет монофонические источники Unity с трёхмерным
 позиционированием через игровой канал эффектов. Подключение к костям
@@ -226,7 +252,7 @@ for i in 10 11 12 13 14; do python3 verify_shift.py "shift-$i.log" --index "$i";
   Синтез работает локально. Собственные подсказки мода пока на русском.
 - Игрок сам ходит, поворачивается, приседает, выбирает предметы и применяет
   инструменты. Стереомаяк указывает направление, голос сообщает расстояние
-  и поправки. Маршрут к окну учитывает лестницу. Обход препятствий ручной.
+  и поправки. Маршрут к окну учитывает лестницу. На ровном полу маяк подсказывает локальный обход.
 - Радар ищет грязь и пену на движущейся модели. Тон сообщает состояние
   поверхности и контакт губки. Для распылителя учитываются положение сопла
   и падение струи. Можно узнать запас воды, чистоту, остаток пены и задачу.

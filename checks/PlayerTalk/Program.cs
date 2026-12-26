@@ -34,6 +34,14 @@ Require(Calls(Method(owner,"World"),"WashAccess","CheckTalk") &&
     "Missing conversation alert path");
 Require(Calls(Method(game.GetType("WalkNWashSceneState"),"ConsumeDialogue"),"WashAccess","TalkConsumed"),
     "Missing dialogue consumption hook");
+Require(Calls(Method(owner,"Radar"),"WashAccess","ProbeStain") &&
+    Calls(Method(owner,"Radar"),"WashAccess","GuideStain") &&
+    Calls(Method(owner,"Guide"),"WashAccess","Detour") &&
+    Calls(Method(owner,"FindStep"),"LocalPath","Find"),"Missing accessible approach controls");
+Require(Calls(Method(owner,"Start"),"AccessPreferences","Load") &&
+    Calls(Method(owner,"PersistAudio"),"AccessPreferences","Save") &&
+    Calls(Method(owner,"Soundscape"),"BreathMotion","Follow") &&
+    Calls(Method(owner,"Soundscape"),"WashAccess","RoomResponse"),"Missing settings or spatial audio hooks");
 foreach(var file in new[]{managed+"WashAccess.dll",managed+"Assembly-CSharp.dll","WashAccess.app/Contents/Frameworks/WashVoice.dylib"})
     Console.Error.WriteLine($"{Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file)))} {file}");
 Console.Write(prompt);

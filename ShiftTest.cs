@@ -11,6 +11,8 @@ public sealed partial class WashAccess
 {
     float beganWash,nextReport,stalled,high,lastGain;
     bool changeAngle;
+    float followUntil;
+    Vector2 followStop;
     readonly StationTimer approach=new StationTimer();
     float highWaterMark,bestFoam;
     bool departed,registered,finalExitLogged;
@@ -185,6 +187,24 @@ public sealed partial class WashAccess
             return false;
         }
         if(step!=Step.WaitingOnBeingWashed||!gotProgress)return false;
+        if(rackTest){
+            // Revisit the approach that failed after the wash. The keyboard
+            // driver must obtain and return the actual tool through E.
+            if(rackPhase==0&&!rinse){wanted="Взять: Распылитель";return false;}
+            if(rackPhase==0){rackPhase=1;Debug.Log("[rack] equipped");}
+            if(rackPhase==1){
+                Vector2 delta=new Vector2(-3.02f-pos.x,2.01f-pos.z);
+                if(delta.magnitude>.22f){MoveTo(keys,delta,rot);moved=Now;return true;}
+                rackPhase=2;Debug.Log($"[rack] approach {pos}");
+            }
+            if(!rinse){
+                if(tool==ToolManager.GetEmptyTool())Debug.Log("[rack] returned");
+                else Debug.LogError("[rack] unexpected tool");
+                Application.Quit();return true;
+            }
+            wanted="Вернуть: Распылитель";
+            return false;
+        }
         if(bucketStep==5&&sponge&&(float)water.GetValue(sponge)<(campaign&&beganWash==0?1f:.12f)&&landmark&&
             landmark.GetComponent<InteractableWetSponge>() is InteractableWetSponge dip&&dip.bucket.fillAmount<.001f){
             Debug.Log("[shift] refill empty bucket");
@@ -269,7 +289,7 @@ public sealed partial class WashAccess
     }
     void Scrub(List<Key> keys,Vector3 pos,Quaternion rot,ToolModelSponge sponge){
         if(beganWash==0){
-            beganWash=lastGain=Now;approach.Reset();stalled=Time.time;changeAngle=false;
+            beganWash=lastGain=Now;followUntil=0;approach.Reset();stalled=Time.time;changeAngle=false;
             if(sponge)Debug.Log($"[shift] start index={itemLevel} water={(float)water.GetValue(sponge):F3} pos={pos}");
             ReportMap();
         }
@@ -300,7 +320,26 @@ public sealed partial class WashAccess
             float phase=(Now-beganWash)*.19f;
             stop+=new Vector2(.32f*Mathf.Sin(phase),.45f*Mathf.Cos(phase));
         }
-        if(!back&&Mathf.Abs(stop.x)>1.3f&&Cross(keys,pos,rot,stop.x)){stalled=Time.time;return;}
+        // A distant elevated patch can remain after the perimeter is clean.
+        // Follow the same temporary Y waypoint as the player, then test the
+        // nearby head stations instead of circling back to the tail.
+        bool elevated=route==markers&&radarPoint.HasValue&&radarPoint.Value.y>2.8f&&
+                      !crossing&&around==0&&Now-radarAt<.4f;
+        if(elevated&&approachPoint.HasValue&&Now>followUntil){
+            var p=approachPoint.Value;
+            followStop=new Vector2(p.x,p.z);
+            followUntil=Now+3;
+            Debug.Log($"[shift] follow Y waypoint {p}");
+        }
+        bool following=elevated&&Now<followUntil&&radarAccess!=Access.Ready;
+        if(following){
+            stop=followStop;
+            if(Vector2.Distance(stop,new Vector2(pos.x,pos.z))<.52f)followUntil=0;
+        }else if(elevated&&(station<10||station>12)){
+            station=pos.x<0?12:10;
+            stop=route[station];approach.Reset();stalled=Time.time;
+        }
+        if(!back&&!following&&Mathf.Abs(stop.x)>1.3f&&Cross(keys,pos,rot,stop.x)){stalled=Time.time;return;}
         if(rinse)stop*=1.52f;
         Vector2 travel=stop-new Vector2(pos.x,pos.z);
         var off=(Vector2)offset.GetValue(ToolManager.GetCurrentTool().GetModel());
@@ -311,6 +350,7 @@ public sealed partial class WashAccess
             moving=false;
         if(vary&&radarPoint.HasValue&&radarClear&&diff.magnitude<1.8f&&travel.magnitude<1.4f&&Time.time-stalled<1.35f)
             moving=false;
+        if(elevated&&radarAccess==Access.Ready&&Time.time-stalled<1.65f)moving=false;
         if(!back&&approach.Advanced(travel.magnitude,moving))stalled=Time.time;
         if(Time.time-stalled>(rinse?3.2f:2.25f)){
             station=(station+1)%route.Length;
@@ -327,6 +367,7 @@ public sealed partial class WashAccess
             crouch=radarPoint.Value.y<1.6f&&Mathf.Sin((Now-beganWash)*1.7f)>-.3f;
             head=diff.y>1.1f;
         }
+        if(elevated){crouch=false;head=travel.magnitude<1.5f;}
         if(crouch&&!back&&(route==innerLegs||!moving||travel.magnitude<1.5f||route==lastWash&&travel.magnitude<2.5f))keys.Add(Key.LeftCtrl);
         if((head||route==upperBody&&!crouch)&&!moving&&diff.y>1.1f&&walker&&walker.LinearVelocity.magnitude<.4f&&Now>jumpAt){keys.Add(Key.Space);jumpAt=Now+1.1f;}
         var a=Quaternion.LookRotation(diff).eulerAngles;

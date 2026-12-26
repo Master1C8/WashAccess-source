@@ -36,3 +36,12 @@ See STATUS.md for artifact identity and limits. Independent operation, intelligi
 - `rinse.residue` — Hold Y with a sprayer. Q checks impact, P checks progress. The third visit previously stalled at 30 foam samples. Subsequent runs reached completion. Reproducing the exact vertex-free patch after the change remains open. See README «Распылитель».
 - `campaign.ordered` — One save, ordered exits and reload checks. Run campaign-3LaDvqnZ saved 13 consecutive visits. The test uses game state to choose inputs. Independent nonvisual operation is untested.
 - `campaign.resume` — Copy the protected slot from that run. Run campaign-6VlVCzip confirmed visits 14 and 15, the ending flag and credits, with the source digest unchanged. A replay fails uninterrupted verification.
+
+## Reach, routing and room audio
+
+- `wash.reach` — Hold Y with the sponge. The radar checks first contact with the dragon and the strict two-metre reach from the offset ray origin. An unobstructed in-range sample wins over a better-aligned remote sample. Y+O reads the region and correction. Q confirms actual contact and P confirms progress. The spray preview and actual water impacts remain distinct.
+- `route.obstacle` — R follows a landmark. R+O queries the next leg. A capsule sweep and floor samples guard short detours. F checks obstacles and M switches to the direct bearing. A failed search suppresses the guided R ping. The grid is local, with a 7.2 m half-width. It does not plan climbs or certify the whole scene.
+- `route.rack` — Approaching the sprayer, the aisle is sufficient to target a non-hand interaction within 3 m. Use Q to confirm and E to pick up or return. The rack3 trial confirmed equip, detour and return. The previous run seven6 confirmed wash completion and the dialogue before the return problem.
+- `settings.audio` — F6 selects detail, F7 cycles ambience. The next start reads both from the WashAccess profile. A failed write keeps the live setting and reports the failure. Out-of-range data resets both values in memory.
+- `audio.chest` — Slow chest elevation drives inhale and exhale while washing. If chest motion is weak, a looping animation supplies the phase. Walking or a missing loop uses the character rhythm. The test records motion blend, normalized clip time and phase separately from source output.
+- `audio.room` — A quiet delayed copy of breathing follows a nearby wall. Rain at the gate is filtered and attenuated while the gate is closed. F7 also mutes these effects. Beacon and speech channels bypass them. See STATUS.md for run-specific limits.

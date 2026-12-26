@@ -21,10 +21,11 @@ public sealed partial class WashAccess : MonoBehaviour
     static readonly bool test=Environment.GetEnvironmentVariable("WASH_SMOKE")=="1";
     static readonly bool walk=demo||Environment.GetEnvironmentVariable("WASH_WALK")=="1";
     static readonly bool probe=walk||Environment.GetEnvironmentVariable("WASH_PROBE")=="1";
+    static readonly bool fixedFrames=Environment.GetEnvironmentVariable("WASH_FIXED_FRAMES")=="1";
     static readonly bool talkTest=Environment.GetEnvironmentVariable("WASH_TALK")=="1";
     static readonly bool castTest=Environment.GetEnvironmentVariable("WASH_CAST")=="1";
 #else
-    static readonly bool test=false,probe=false,castTest=false;
+    static readonly bool test=false,probe=false;
 #endif
     static string lastLine="", lastSpeech="";
     static int lastLineRole,lastRole;
@@ -69,6 +70,16 @@ public sealed partial class WashAccess : MonoBehaviour
     public static void Install(){
         if(self) return;
 #if TEST_BUILD
+        if(walk&&fixedFrames){
+            Time.captureDeltaTime=1f/60f;
+            Debug.Log("[clock] diagnostic fixed 60 Hz");
+        }
+        if(test&&!walk&&Environment.GetEnvironmentVariable("WASH_SETTINGS_FROM") is string prior){
+            var name=Guid.ParseExact(prior,"N").ToString("N");
+            Directory.CreateDirectory(profile);
+            File.Copy(Path.Combine(Path.GetDirectoryName(profile),name,AccessPreferences.FileName),
+                      Path.Combine(profile,AccessPreferences.FileName));
+        }
         if(walk&&(replayEnd||resumeVisit)){
             var id=Guid.ParseExact(Environment.GetEnvironmentVariable("WASH_REPLAY_PROFILE"),"N");
             string slot=Path.Combine("defaultUser","slot1","savegame.dgn");
@@ -159,7 +170,12 @@ public sealed partial class WashAccess : MonoBehaviour
         var move=new Vector2((k.lKey.isPressed?1:0)-(k.jKey.isPressed?1:0),
                              (k.iKey.isPressed?1:0)-(k.kKey.isPressed?1:0));
         float speed=k.leftAltKey.isPressed?120:k.rightShiftKey.isPressed?2600:650;
-        return delta+move.normalized*speed*Mathf.Min(Time.unscaledDeltaTime,.05f);
+        float elapsed=Time.unscaledDeltaTime;
+#if TEST_BUILD
+        // The diagnostic uses the same simulated frame for look and motion.
+        if(walk&&fixedFrames)elapsed=Time.captureDeltaTime;
+#endif
+        return delta+move.normalized*speed*Mathf.Min(elapsed,.05f);
     }
     string menu="",focus="",pending="";
     float nextUI,announceAt,started;
@@ -283,6 +299,11 @@ public sealed partial class WashAccess : MonoBehaviour
     }
     void Start(){
         started=Now;
+        if(!AccessPreferences.Load(Profile(),out detailMode,out roomLevel))
+            Say("Не удалось прочитать настройки звука. Включены подробные подсказки и обычная громкость",0,Cue.Action);
+#if TEST_BUILD
+        if(test||probe)Debug.Log($"[settings] loaded detail={detailMode} room={roomLevel}");
+#endif
         InitWorld();
         UnityEngine.SceneManagement.SceneManager.activeSceneChanged+=(from,to)=>{speech.Reset();announceAt=0;pending="";};
         DragonBarkMachine.barkTransitionFromTo+=PoseChanged;
@@ -353,14 +374,14 @@ public sealed partial class WashAccess : MonoBehaviour
             return;
         }
         if(k.hKey.wasPressedThisFrame&&ToolManager.IsValid()&&ToolManager.GetCurrentTool()?.GetModel() is ToolModelSponge){
-            Say("Губка. Шифт и Ти — найти ведро. Латинская Е — смочить. Низкий тон — грязь, средний — чисто, высокий — пена. Кью — проверить, достаёте ли вы. Удерживайте ввод и двигайте губкой клавишами Ай, Джей, Кей, Эл. Короткий восходящий звук — чистота выросла. Ти — вода. Пи — прогресс. Игрек — поиск грязи.");
+            Say("Губка. Шифт и Ти — найти ведро. Латинская Е — смочить. Низкий тон — грязь, средний — чисто, высокий — пена. Кью — проверить, достаёте ли вы. Удерживайте ввод и двигайте губкой клавишами Ай, Джей, Кей, Эл. Короткий восходящий звук — чистота выросла. Ти — вода. Пи — прогресс. Игрек — поиск грязи. Игрек и О — доступность и поправка. Эм — маршрут или прямой маяк.");
             return;
         }
         if(k.hKey.wasPressedThisFrame&&ToolManager.IsValid()&&ToolManager.GetCurrentTool()?.GetModel() is ToolModelBucket){
             Say("Ведро. Удерживайте Ар и поворачивайтесь. Двойной сигнал — под краном. Одиночный — площадка. Ай — выше, Кей — ниже. Ар и О — поправка. Кью — проверить цель. Латинская Е — поставить. Ти — запас воды. Шифт и Ти — найти оставленное ведро.");
             return;
         }
-        if(k.hKey.wasPressedThisFrame) Say("Таб — выбор, ввод — подтвердить. Би — прочитать экран. Точка — следующая реплика. Ви — повтор реплики. Икс — остановить речь. Эй, эс, ди, дабл ю — ходьба. Ай, джей, кей, эл — обзор. Пробел — прыжок. Левая квадратная скобка — маяк подъёма на дракона, с правым шифтом — спуск. Правая скобка — проверить опору. Эн — следующий ориентир, с шифтом — предыдущий. Точка с запятой, справа от Эл, — предмет задания или место для него. Ар — удерживать для маяка. Эм — маршрут или прямой маяк. Эф — препятствия. Кью — цель. И — взаимодействие. Запятая — следующая зона, с шифтом — предыдущая. Удерживайте косую черту для маяка зоны. Коротко нажмите латинскую Е для шлепка. Чтобы погладить голову, удерживайте Е и двигайте рукой. Ввод — применить инструмент. Ти — инструмент. Пи — прогресс. Игрек — поиск грязи или пены. Во время сигнала нажмите О для точного наведения. Джи — звук поверхности. Ю — названия областей. Зет — повтор сообщения.");
+        if(k.hKey.wasPressedThisFrame) Say("Таб — выбор, ввод — подтвердить. Би — прочитать экран. Точка — следующая реплика. Ви — повтор реплики. Икс — остановить речь. Эй, эс, ди, дабл ю — ходьба. Ай, джей, кей, эл — обзор. Пробел — прыжок. Левая квадратная скобка — маяк подъёма на дракона, с правым шифтом — спуск. Правая скобка — проверить опору. Эн — следующий ориентир, с шифтом — предыдущий. Точка с запятой, справа от Эл, — предмет задания или место для него. Ар — удерживать для маяка. Эм — маршрут или прямой маяк. Ар и О — уточнить путь. Эф — препятствия. Кью — цель. И — взаимодействие. Запятая — следующая зона, с шифтом — предыдущая. Удерживайте косую черту для маяка зоны. Коротко нажмите латинскую Е для шлепка. Чтобы погладить голову, удерживайте Е и двигайте рукой. Ввод — применить инструмент. Ти — инструмент. Пи — прогресс. Игрек — поиск грязи или пены. Во время сигнала нажмите О для точного наведения. Джи — звук поверхности. Ю — названия областей. Зет — повтор сообщения.");
         else if(k.xKey.wasPressedThisFrame){announceAt=0; Say("");}
         else if(k.vKey.wasPressedThisFrame&&k.shiftKey.isPressed)RepeatEvent();
         else if(k.vKey.wasPressedThisFrame) Say(lastLine==""?"Реплик пока нет":lastLine,lastLineRole,Cue.Dialogue);

@@ -5,6 +5,10 @@
     <DefineConstants>$(DefineConstants);TEST_BUILD</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../AccessPreferences.cs" />
+    <Compile Include="../BreathMotion.cs" />
+    <Compile Include="../Reach.cs" />
+    <Compile Include="../LocalPath.cs" />
     <Compile Include="../SpeechQueue.cs" />
     <Compile Include="../ConversationNotice.cs" />
     <Compile Include="../SurfaceSignal.cs" />
