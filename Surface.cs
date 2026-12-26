@@ -356,7 +356,7 @@ public sealed partial class WashAccess
             if(detailMode<2&&!k.slashKey.isPressed&&announceRegion&&gotProgress&&region!=spokenRegion&&Now-regionSince>.32f&&
                 !Interactable.GetCachedInteractable()&&!Busy()&&!DialogCommands.IsDialogueRunning){
                 spokenRegion=region;
-                Say(part);
+                Say(part,0,Cue.Hint);
             }
             if(tones){
                 surface.pitch=state==3?1.8f:state==2?.68f:state==1?1.22f:1;

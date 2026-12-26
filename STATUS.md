@@ -543,3 +543,11 @@ P для обеих стадий, завершение и две последу�
 - `Surface.cs` — чтение масок, поиск участков на модели, звук поверхности.
 - `WalkTest.cs`, `ShiftTest.cs`, `verify_shift.py` — ввод Unity и проверка сохранения.
 - `build.sh`, `patcher/` — сборка отдельной копии и подключение мода.
+
+## Audit repair log
+
+### 01 Source preservation
+Private Master1C8/WashAccess-source main 5e2edcc. Verified 68 remote file hashes and modes against the checkout. Game assembly matches RESTORE.md. Existing dependencies were reused. Fresh dependency download and clean recovery remain untested.
+
+### 02 Speech arbitration
+Run `dotnet run --project tests` for deterministic priority and stale-focus checks. All 12 assertions passed. Test DLL SHA-256 02af78c9dc6428c62a3fdb41ab2eb7d7db22ef28315e3858f3e91cf673008c25. WASH_PROBE=1 WASH_CAST=1 with the test build showed roles 1, 2 and 3 busy then idle and closed the dialogue (cast-01.log). This observes backend status. Listening and real-time warning interruption still need a player check.

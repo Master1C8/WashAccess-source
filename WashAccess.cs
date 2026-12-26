@@ -54,6 +54,7 @@ public sealed partial class WashAccess : MonoBehaviour
     }
     static readonly System.Reflection.MethodInfo displayText=typeof(LocalizedLine).Assembly
         .GetType("Yarn.Unity.VnSpeakerDisplay")?.GetMethod("GetInlineText",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Static);
+    static readonly SpeechQueue speech=new SpeechQueue();
     static bool voiceFailed;
     static float Now=>Time.realtimeSinceStartup;
     static readonly string profile=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Personal),
@@ -78,18 +79,38 @@ public sealed partial class WashAccess : MonoBehaviour
         Debug.Log("[WA] installed "+Profile());
     }
     static string Plain(string s)=>Regex.Replace(Regex.Replace((s??"").Replace("\\n"," "),"<[^>]*>"," "),@"\s+"," ").Trim();
-    static void Say(string s,int role=0){
+    static void Say(string s,int role=0,Cue kind=Cue.Request){
         s=Plain(s);
 #if MOVIE_BUILD
         if(self&&s!="")self.MovieEvent("speech",s);
 #endif
-        if(s!=""){lastSpeech=s;lastRole=role;}
-        if(test||probe) Debug.Log("[WA] "+s);
-        if((probe&&(!demo||demoCheck)&&!(castTest&&role>=1&&role<=3))||voiceFailed) return;
-        try { if(speak(s,role)==0) Debug.LogWarning("[WA] speech failed"); }
-        catch(Exception e){ voiceFailed=true; Debug.LogError("[WA] "+e); }
+        if(test||probe)Debug.Log("[WA] "+s);
+        if(s=="")speech.Reset();
+        if(probe&&(!demo||demoCheck)&&!(castTest&&(s==""||role>=1&&role<=3))){
+            if(s!=""){lastSpeech=s;lastRole=role;}
+            return;
+        }
+        if(s==""){if(!voiceFailed)try{speak("",0);}catch(Exception e){voiceFailed=true;Debug.LogWarning(e);}return;}
+        speech.Post(s,role,kind,Now);
+        PumpSpeech();
     }
-    static bool Busy()=>(!probe||castTest||demo&&!demoCheck)&&!voiceFailed&&speaking()!=0;
+    static bool Busy(){
+        if(voiceFailed)return false;
+        if(speech.Pending)return true;
+        if(speech.Current==null)return false;
+        try{return speaking()!=0;}
+        catch(Exception e){voiceFailed=true;Debug.LogWarning(e);return false;}
+    }
+    static void PumpSpeech(){
+        if(voiceFailed||!speech.Pending)return;
+        try {
+            var line=speech.Next(Now,speech.Current!=null&&speaking()!=0);
+            if(line==null)return;
+            if(speak(line.Text,line.Role)==0){Debug.LogWarning("[WA] speech failed");return;}
+            speech.Started(line);
+            lastSpeech=line.Text;lastRole=line.Role;
+        }catch(Exception e){voiceFailed=true;Debug.LogWarning(e);}
+    }
     public static void Line(LocalizedLine line){
         if(line==null) return;
         try {
@@ -97,11 +118,11 @@ public sealed partial class WashAccess : MonoBehaviour
             lastLine=Plain(formatted is Yarn.Markup.MarkupParseResult result?result.Text:line.Text.Text);
             lastLineRole=Role(line);
             if(probe||test)Debug.Log($"[voice] line={line.TextID} role={lastLineRole}");
-            if(lastLine!="") Say(lastLine,lastLineRole);
+            if(lastLine!="") Say(lastLine,lastLineRole,Cue.Dialogue);
         } catch(Exception e){
             Debug.LogWarning("[WA] "+e);
             lastLine=Plain(line.Text.Text);lastLineRole=4;
-            Say(lastLine,4);
+            Say(lastLine,4,Cue.Dialogue);
         }
     }
     public static Vector2 AddLook(Vector2 delta){
@@ -214,6 +235,7 @@ public sealed partial class WashAccess : MonoBehaviour
         var control=go&&go.activeInHierarchy?go.GetComponent<Selectable>():null;
         string text=control&&control.IsInteractable()?Label(control):"";
         if(changed||go!=selected||text!=focus||tab){
+            speech.Forget(Cue.Focus);
             if(changed) pending=Title(menu);
             if(!changed&&menu=="Menu_Options"&&selected&&selected.name=="Save"&&go&&go.name=="Back"&&!SaveAvailable())
                 pending="Настройки сохранены";
@@ -228,12 +250,13 @@ public sealed partial class WashAccess : MonoBehaviour
             announceAt=0;
             string message=string.Join(". ",new[]{pending,focus}.Where(t=>t!=""));
             pending="";
-            if(message!="") Say(message,control is OptionItem?5:6);
+            if(message!="") Say(message,control is OptionItem?5:6,Cue.Focus);
         }
     }
     void Start(){
         started=Now;
         InitWorld();
+        UnityEngine.SceneManagement.SceneManager.activeSceneChanged+=(from,to)=>{speech.Reset();announceAt=0;pending="";};
         DragonBarkMachine.barkTransitionFromTo+=PoseChanged;
         WalkNWashSceneState.flagChanged+=StationFlagChanged;
         WalkNWashSceneState.dragonStateChanged+=state=>{
@@ -254,6 +277,7 @@ public sealed partial class WashAccess : MonoBehaviour
         if(!Application.isFocused&&!test&&!probe){if(surface)surface.volume=0;QuietRoom();return;}
         if(surface&&(!MenuManager.actions.Player.enabled||Time.timeScale==0))surface.volume=0;
         UI(k);
+        PumpSpeech();
         SceneGuide(k);
         Soundscape(k);
 #if TEST_BUILD
@@ -310,7 +334,7 @@ public sealed partial class WashAccess : MonoBehaviour
         if(k.hKey.wasPressedThisFrame) Say("Таб — выбор, ввод — подтвердить. Би — прочитать экран. Точка — следующая реплика. Ви — повтор реплики. Икс — остановить речь. Эй, эс, ди, дабл ю — ходьба. Ай, джей, кей, эл — обзор. Пробел — прыжок. Левая квадратная скобка — маяк подъёма на дракона, с правым шифтом — спуск. Правая скобка — проверить опору. Эн — следующий ориентир, с шифтом — предыдущий. Точка с запятой, справа от Эл, — предмет задания или место для него. Ар — удерживать для маяка. Эм — маршрут или прямой маяк. Эф — препятствия. Кью — цель. И — взаимодействие. Запятая — следующая зона, с шифтом — предыдущая. Удерживайте косую черту для маяка зоны. Коротко нажмите латинскую Е для шлепка. Чтобы погладить голову, удерживайте Е и двигайте рукой. Ввод — применить инструмент. Ти — инструмент. Пи — прогресс. Игрек — поиск грязи или пены. Во время сигнала нажмите О для точного наведения. Джи — звук поверхности. Ю — названия областей. Зет — повтор сообщения.");
         else if(k.xKey.wasPressedThisFrame){announceAt=0; Say("");}
         else if(k.vKey.wasPressedThisFrame&&k.shiftKey.isPressed)RepeatEvent();
-        else if(k.vKey.wasPressedThisFrame) Say(lastLine==""?"Реплик пока нет":lastLine,lastLineRole);
+        else if(k.vKey.wasPressedThisFrame) Say(lastLine==""?"Реплик пока нет":lastLine,lastLineRole,Cue.Dialogue);
         else if(k.periodKey.wasPressedThisFrame) Advance();
         else if(k.zKey.wasPressedThisFrame) Say(lastSpeech,lastRole);
         else if(k.bKey.wasPressedThisFrame) Say(ScreenText()+". "+focus,6);

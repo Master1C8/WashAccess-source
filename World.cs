@@ -40,7 +40,7 @@ public sealed partial class WashAccess
             var bucket=FindObjectsByType<InteractableWetSponge>(FindObjectsSortMode.None)
                 .FirstOrDefault(x=>x.bucket&&Vector3.Distance(item.transform.position,x.transform.position)<2);
             if(bucket&&bucket.bucket.fillAmount>.99f&&lastFill>=0&&lastFill<.99f)
-                Say("Ведро наполнено");
+                Say("Ведро наполнено",0,Cue.Action);
             lastFill=bucket?bucket.bucket.fillAmount:-1;
         }else lastFill=-1;
         if(!(model is ToolModelSponge sponge)){wet=false;saidLow=false;previousSpongeFill=-1;return;}
@@ -50,9 +50,9 @@ public sealed partial class WashAccess
         if(fill>.3f)saidLow=false;
         if(dipped&&lastBucket&&lastBucket.bucket){
             wet=fill>0;
-            Say($"Губка намочена. {BucketWater(lastBucket.bucket)}"+(fill<.99f?$". В губке {Mathf.CeilToInt(fill*100)}%":""));
-        }else if(fill<=0&&wet){wet=false;Say("Губка высохла. Смочите её в ведре");}
-        else if(fill>0&&!wet){wet=true;if(dipped)Say("Губка намочена");}
+            Say($"Губка намочена. {BucketWater(lastBucket.bucket)}"+(fill<.99f?$". В губке {Mathf.CeilToInt(fill*100)}%":""),0,Cue.Action);
+        }else if(fill<=0&&wet){wet=false;Say("Губка высохла. Смочите её в ведре",0,Cue.Action);}
+        else if(fill>0&&!wet){wet=true;if(dipped)Say("Губка намочена",0,Cue.Action);}
         else if(wet&&!saidLow&&fill<.2f&&!Busy()){
             saidLow=true;
             Say("В губке мало воды");
@@ -334,7 +334,7 @@ public sealed partial class WashAccess
         if(!carrying&&k.rKey.isPressed&&landmark){
             string previous=turn;
             var diff=Guide(pos)-pos;
-            if(previous!=turn)Say((turn==""?markName:turn)+". "+Direction(inv*diff));
+            if(previous!=turn)Say((turn==""?markName:turn)+". "+Direction(inv*diff),0,Cue.Hint);
             Beacon(inv*diff);
         }
         if(Now<nextScan)return;
@@ -374,12 +374,12 @@ public sealed partial class WashAccess
         string task=TaskHint();
         if(task!=stage&&!Busy()&&WalkNWashSceneState.TryGetActiveDragon(out _)&&!DialogCommands.IsDialogueRunning){
             stage=task;
-            if(task!="Ожидание"&&task!=stationSpeech) Say(task);
+            if(task!="Ожидание"&&task!=stationSpeech) Say(task,0,Cue.Hint);
         }
         string target=Target(item,pos,rot);
         if(target==""||(!Busy()&&target!=nearby)){
             nearby=target;
-            if(target!=""&&(detailMode==0||detailMode==1&&landmark&&item&&item.transform==landmark))Say(target);
+            if(target!=""&&(detailMode==0||detailMode==1&&landmark&&item&&item.transform==landmark))Say(target,0,Cue.Hint);
         }
     }
 }

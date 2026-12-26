@@ -141,7 +141,7 @@ public sealed partial class WashAccess
             var dir=yaw*new Vector3(move.x,0,move.y).normalized;
             bool edge=move.sqrMagnitude>.01f&&EdgeDistance(dir)<=.6f;
             if(edge&&!edgeAlert&&Now>=edgeSpeech&&!DialogCommands.IsDialogueRunning){
-                Say("Край");edgeSpeech=Now+1.1f;edgeAlert=true;
+                Say("Край",0,Cue.Hazard);edgeSpeech=Now+1.1f;edgeAlert=true;
             }
             if(!edge)edgeAlert=false;
         }
