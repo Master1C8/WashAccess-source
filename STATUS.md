@@ -581,3 +581,6 @@ dcc7639, campaign-mueif8h7, DLL ae5c1e4b4674a36619da6c492967200a9c35781dcf7a324a
 
 ### 06.6 Sixth continuous attempt
 a16c219, campaign-3LaDvqnZ, DLL d60aa4e25419d7b584e43814d55fa352abb26c04723197e4a5ebd9f6ca2ce192. Thirteen ordered saves on one profile, including the twelfth departure. The fourteenth reached the scrub watchdog at 0.4814 clean. Initial dirt comprised 9255 pixels instead of the earlier direct-start 7383. Late residuals clustered around the inner legs. A test-only centre pass and `bash campaign.sh --resume PREVIOUS_LOG` support diagnosis from an isolated copy of the exact saved slot. A resumed run is explicitly rejected as uninterrupted evidence. Original slot SHA-256 1fe3b4bd3cf167dcda4f0d6909e33c0d3343e51472d66bed7d0033b6774a253d.
+
+### 06.7 Continued save
+df84234, campaign-6VlVCzip, DLL a9a379729da368ecdaa1f0ae77bea8f2c8c9169675126929cca546a6e57b4fe7. The copied slot loaded at index 13 with the same 9255 initial dirt pixels. The fourteenth wash reached clean 0.8050 and soap 0.1827. The fifteenth reached clean 0.8004 and soap 0.1996. Both ordered departures, index 15, ending flag and credits passed. The original slot retained its SHA-256. The uninterrupted verifier rejects this log as expected.
