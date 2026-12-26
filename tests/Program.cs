@@ -44,3 +44,7 @@ Check(notice.Due("one",false)&&!notice.Due("one",false),"announce once");
 Check(!notice.Due("one",true)&&!notice.Due("one",false),"ambient line preserves the current offer");
 Check(notice.Due("two",false),"next opportunity without a gap");
 Check(!notice.Due(null,false)&&notice.Due("two",false),"new availability after dialogue");
+Check(SurfaceSignal.Strength(30,190,245,false)==215,"dirt under foam");
+Check(SurfaceSignal.Strength(30,0,245,false)==215,"same dirt without foam");
+Check(SurfaceSignal.Strength(245,190,245,false)==0,"clean under foam");
+Check(SurfaceSignal.Strength(245,190,245,true)==190,"rinse tracks soap");

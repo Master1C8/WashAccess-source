@@ -137,14 +137,14 @@ public sealed partial class WashAccess
         Vector3 target=default;
         void Consider(Vector3 v,Vector2 tex){
             var p=Sample(tex);
-            int strength=rinse?p.g:p.b-p.r;
-            if(strength<=20||(!rinse&&!sparseDirt&&p.g>20))return;
+            int strength=SurfaceSignal.Strength(p.r,p.g,p.b,rinse);
+            if(strength<=20)return;
             var local=inv*toWorld.MultiplyVector(v-eye);
             float dist=local.magnitude;
             if(dist<.05f)return;
             float score=dist*(1.45f-local.z/dist)+.8f*(1-strength/255f);
             // Prefer the centre of a stain over isolated edge pixels.
-            if(sparseDirt&&!rinse){
+            if(!rinse){
                 int nearby=0;
                 int x=(int)(tex.x*width),y=(int)(tex.y*height);
                 for(int dy=-3;dy<=3;dy+=3)
@@ -158,7 +158,7 @@ public sealed partial class WashAccess
             var cell=Vector3Int.RoundToInt(local*6);
             if(!candidates.TryGetValue(cell,out var other)||score<other.score)candidates[cell]=(local,score);
         }
-        for(int i=0;i<vertices.Count;i+=sparseDirt?1:3)Consider(vertices[i],uv[i]);
+        for(int i=0;i<vertices.Count;i+=!rinse||sparseDirt?1:3)Consider(vertices[i],uv[i]);
         if(sparseDirt&&!rinse){
             foreach(var sample in dirtSamples){
                 int i=sample.face;
@@ -290,9 +290,9 @@ public sealed partial class WashAccess
             }
 #if TEST_BUILD
             if(probe){
-                int dirty=0,foam=0,baseCount=0;
-                foreach(var p in pixels){if(p.b-p.r>20)dirty++;if(p.g>20)foam++;if(p.b>20)baseCount++;}
-                Debug.Log($"[WA] mask initial={rt==initial} dirty={dirty} soap={foam} base={baseCount}");
+                int dirty=0,foam=0,baseCount=0,covered=0;
+                foreach(var p in pixels){if(p.b-p.r>20){dirty++;if(p.g>20)covered++;}if(p.g>20)foam++;if(p.b>20)baseCount++;}
+                Debug.Log($"[WA] mask initial={rt==initial} dirty={dirty} soap={foam} base={baseCount} covered={covered}");
             }
 #endif
             }catch(Exception e){SurfaceFault(e.Message);}
@@ -405,7 +405,7 @@ public sealed partial class WashAccess
             bool rubbing=sponge&&Now-touched<.2f&&touched>=otherContact&&Vector3.Distance(contact,point)<.35f;
             if(rubbing){rubTexture=state;textureAt=Now;}
             // One UV sample describes the aim point, never the entire stain or limb.
-            string label=state==3?"В прицеле пена":state==2?"В прицеле грязь":
+            string label=state==3?(Sample(tex).b-Sample(tex).r>20?"В прицеле пена и остатки грязи":"В прицеле пена"):state==2?"В прицеле грязь":
                 state==1?"В точке прицела грязь и пена не обнаружены":"Состояние точки неизвестно";
             string part=Region(point,bones);
             surfaceText=(nozzle?surfaceText:part)+$". {label}. {Vector3.Distance(point,pos):F1} м."+(sponge?" "+spongeRange:"");

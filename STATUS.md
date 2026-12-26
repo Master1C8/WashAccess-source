@@ -566,3 +566,6 @@ Run `bash campaign.sh` from an idle checkout. Each run records revision, source 
 
 ### 06.1 First continuous attempt
 9c38e81, test DLL 221e1f98b6802b9bfa4304b7c11fae0005e43f6e7f463086ea623f955641bff6, campaign-ybm3mT2O. Failed before rinse at 76.2% on visit one. Late stations aimed beyond sponge reach near the tail. Added a crouched approach from each side within the same time budget. The pre-completion conversation emitter started six times around five ambient nag lines without consumption. Preserve the current offer across ambient lines and clear it on actual dialogue consumption or visitor departure.
+
+### 06.2 Second continuous attempt
+b9a936b, campaign-HB6YKl6B. One conversation alert across five ambient reminders. The extended route alone failed at 74.8% on visit one. The dense-mask radar rejected all foamy samples even though the evaluator sums clean and foam channels independently. Test residual strength on covered areas and sample all sponge vertices. Log the number of covered residual pixels to distinguish overlap from remaining clear stains.
