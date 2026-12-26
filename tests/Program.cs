@@ -41,5 +41,6 @@ Check(q.Next(24,false)==null,"stale target expires during retry");
 var notice=new ConversationNotice();
 Check(!notice.Due(null,false)&&!notice.Due("one",true),"defer while busy");
 Check(notice.Due("one",false)&&!notice.Due("one",false),"announce once");
+Check(!notice.Due("one",true)&&!notice.Due("one",false),"ambient line preserves the current offer");
 Check(notice.Due("two",false),"next opportunity without a gap");
 Check(!notice.Due(null,false)&&notice.Due("two",false),"new availability after dialogue");

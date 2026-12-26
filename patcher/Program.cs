@@ -32,6 +32,7 @@ void Inject(ModuleDefinition module, string type, string method, string hook, bo
     il.InsertBefore(first, il.Create(OpCodes.Call, module.ImportReference(callback)));
 }
 Inject(game,"MenuManager","RegisterMenu","Install");
+Inject(game,"WalkNWashSceneState","ConsumeDialogue","TalkConsumed");
 // Only the placement branch releases the held object.
 var equip=game.GetType("InteractableToolEquip").Methods.Single(m=>m.Name=="Interact");
 var release=equip.Body.Instructions.Single(i=>i.Operand is MethodReference r&&r.Name=="UnequipTool");

@@ -92,6 +92,13 @@ public sealed partial class WashAccess
         new Vector2(1.7f,-1.55f),new Vector2(1.65f,1.2f),new Vector2(0,2.5f),
         new Vector2(0,0),new Vector2(-1.65f,-.5f)
     };
+    // When the body pass stalls, approach the tail from each side.
+    // Passing through the centre line while crouching keeps it in reach.
+    static readonly Vector2[] tailPass={
+        new Vector2(-1.45f,-1.3f),new Vector2(-1.35f,-2.6f),new Vector2(-.75f,-3.6f),
+        new Vector2(.65f,-3.9f),new Vector2(1.55f,-3),new Vector2(1.6f,-1.85f),
+        new Vector2(1.4f,-.45f),new Vector2(1.3f,1.2f),new Vector2(0,1.8f),new Vector2(-1.4f,1.35f)
+    };
     static readonly Vector2[] perimeter={
         new Vector2(-1.9f,1.2f),new Vector2(-1.9f,-1.6f),new Vector2(-1.9f,0),
         new Vector2(-1.7f,2.6f),new Vector2(2,1.5f),new Vector2(2,-1.55f),
@@ -262,6 +269,7 @@ public sealed partial class WashAccess
         float progress=rinse?2-soap:clean;
         if(progress>high+.004f){high=progress;stalled=Now;}
         var route=(itemLevel,rinse) switch {
+            (0,false) when clean>.66f=>tailPass,
             (0,_)=>stops,(2,false)=>smallSpots,(3,false) or (6,false)=>markers,(3,true) or (6,true)=>stops,
             (4,false)=>bandageWash,(5,false)=>upperBody,(8,false)=>faceAndLegs,(11,false)=>neck,(14,false)=>lastWash,
             (10,_)=>front,(12,false)=>markers,(12,true)=>stops,_=>perimeter
@@ -292,7 +300,7 @@ public sealed partial class WashAccess
             yaw=Mathf.Atan2(v.x,v.z)*Mathf.Rad2Deg+Mathf.Sin(5*Now)*13;
             pitch=-Mathf.Asin(v.normalized.y)*Mathf.Rad2Deg+Mathf.Cos(3*Now)*12;
         }
-        if(!rinse&&(route==bandageWash||route==smallSpots||route==markers||route==upperBody||route==front||route==neck||mixed)&&diff.magnitude<2.1f){
+        if(!rinse&&(route==tailPass||route==bandageWash||route==smallSpots||route==markers||route==upperBody||route==front||route==neck||mixed)&&diff.magnitude<2.1f){
             yaw+=Mathf.Sin(7*Now)*9;pitch+=Mathf.Cos(5*Now)*9;
         }
         if(Mathf.Abs(yaw)>2)keys.Add(yaw>0?Key.L:Key.J);

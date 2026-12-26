@@ -30,9 +30,14 @@ public sealed partial class WashAccess
         talkSound.clip=AudioClip.Create("WA talk ready",samples.Length,1,rate,false);
         talkSound.clip.SetData(samples,0);
     }
+    public static void TalkConsumed(){
+        if(self)self.talkNotice.Due(null,false);
+    }
     void CheckTalk(){
-        if(!TalkReady()||!WalkNWashSceneState.TryGetActiveDragon(out var d)){
-            talkNotice.Due(null,false);
+        if(!WalkNWashSceneState.TryGetActiveDragon(out var d)||!WalkNWashSceneState.HasAvailableDialogue()||DialogCommands.IsDialogueRunning){
+            // An ambient bark suspends interaction without consuming the offer.
+            if(WalkNWashSceneState.GetDragonState()!=WalkNWashSceneState.DragonState.WaitingOnBeingWashed)
+                talkNotice.Due(null,false);
             if(talkSound.isPlaying)talkSound.Stop();
             return;
         }
