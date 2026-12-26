@@ -27,6 +27,17 @@ Delivery checks decoded both complete MP4s, compared stereo to the game mix, ver
 | 01 | `5fecc5897c941cae52fa7d212e054691a6badfbb112c03e9fdea93f5946de164` | 13 | 224 / 451 | 0.816 | 0.000767 |
 | 02 | `3d0316bb34b12241d7786f926d4aa872e1ec1ff95ca54db6fa3d490a23020c4a` | 14 | 370 / 746 | 0.821 | 0.000684 |
 
+### Discord versions
+
+Both [compressed copies](RESTORE.md#discord-copies-under-100-mb) passed full decoding. All frames, chapter boundaries and English caption text and timing matched the full-size files above. Stereo AAC is 128 kb/s at 48 kHz. Listening checks covered reply positions, scrubbing, the radar direction and cold-water reactions. The F1 list and reply panel were legible in the sampled previews. No Discord upload was performed.
+
+| File | Bytes | Resolution | SHA-256 |
+| --- | ---: | --- | --- |
+| 01 | 96,484,186 | 1920×1080 | `f68aa2eaba7eb799d2c5f103e8c86d477bfa440b78db8d52b88c9785245cc495` |
+| 02 | 96,887,518 | 1600×900 | `8bba80b2c2d4d55eabe7c42878a21fc2f0a0ab9a1d2878278251d71558fe2b6a` |
+
+Preview inputs were uncropped 1280×720 WebP copies at quality 80. Source PNG SHA-256 values were `254a77f2d90e497a097a99b08672515a821e2b1f9e9e09dcd4e8f68994b585f5` at 00:26 in 01 and `9f3e0aa207edb6a364df5a3478c8868bd86ae515d08cbbaf435bd48bfd2cff7f` at 01:25 in 02.
+
 ## Historical mixed English demonstration
 
 `Видео/Первая смена с Райаном/WashAccess — Live English.mp4` compares two legs within one shift.

@@ -81,3 +81,16 @@ For a fresh recording use Python 3, Pillow, NumPy, FFmpeg with libx264, ffprobe 
 7. Run `python3 -B tests/verify_tutorial_pair.py "$assisted" "$guided"`. Supply `--assisted-mp4` and `--guided-mp4` if you changed the output paths. Verify independent profiles, original game assemblies, dialogue, answers, modes, titles and chapters. Use `python3 -B tests/prompt_coverage.py --compare "$assisted/game.log" "$guided/game.log"` to compare the recorded English prompts with the current source formatter.
 
 The older `--english` option reproduces the mixed foreleg demonstration. Its manual scan and automatic pass measure soap coverage on two limbs. It has its own checks. The previous two edited editions use `ryan_video.py` and reconstructed voices. They are historical experiments and cannot establish live gameplay fidelity. Do not use that workflow for new lessons.
+
+## Discord copies under 100 MB
+
+With both verified English lessons in `Видео/Первая смена с Райаном/`, run `bash compress-discord.sh` on macOS with FFmpeg and ffprobe. The script creates a `Discord` subfolder and preserves the source files. It encodes H.264 in two passes at 1080p for the assisted lesson and 900p for the longer manual lesson. The bitrate calculation reserves room for 128 kb/s stereo AAC, captions, chapters and container overhead. Each file must fit below 100,000,000 bytes. Files are added independently and the script refuses to overwrite an existing destination.
+
+Verify both copies before sharing. The check compares timing, frame count, chapters and English subtitles, then decodes all audio and video. Inspect a sample of the F1 text and a choice menu, and listen to the radar and dialogue in the compressed files.
+
+```bash
+folder="Видео/Первая смена с Райаном"
+for name in '01 — Assisted — F1 to F4.mp4' '02 — Manual — F2 and F3.mp4'; do
+    python3 -B tests/verify_discord.py "$folder/$name" "$folder/Discord/$name" || exit 1
+done
+```
