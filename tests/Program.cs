@@ -73,6 +73,7 @@ Start("visitor",Cue.Invitation);
 q.Post("dry sponge",0,Cue.Action,0);
 Check(q.Next(0,true)==null,"action waits for invitation");
 q.Post("ambient",2,Cue.Dialogue,1);
+Check(q.Next(1,true,finishInvitation:true)==null,"finish the live invitation before an ambient line");
 var ambient=q.Next(1,true);
 Check(ambient?.Kind==Cue.Dialogue&&q.Started(ambient),"interrupted offer needs a fresh availability check");
 Check(q.Next(1,true)==null&&q.Next(2,false)?.Text=="dry sponge","no automatic stale replay");

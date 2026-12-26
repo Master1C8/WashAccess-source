@@ -29,7 +29,7 @@ internal sealed class SpeechQueue
             Until=now+(kind==Cue.Hint?1:kind==Cue.Hazard?2:kind==Cue.Request?5:kind==Cue.Action?8:float.PositiveInfinity)});
         if(waiting.Count>12)waiting.RemoveAt(waiting.FindIndex(x=>x.Kind==Cue.Action));
     }
-    internal Line Next(float now,bool playing){
+    internal Line Next(float now,bool playing,bool finishInvitation=false){
         if(!playing)Current=null;
         waiting.RemoveAll(x=>x.Until<=now);
         if(!Pending)return null;
@@ -37,7 +37,7 @@ internal sealed class SpeechQueue
         foreach(var x in waiting)if(x.Kind>next.Kind)next=x;
         if(playing&&Current!=null){
             var active=Current.Kind;
-            if(active==Cue.Invitation&&next.Kind==Cue.Action)return null;
+            if(active==Cue.Invitation&&(next.Kind==Cue.Action||finishInvitation&&next.Kind==Cue.Dialogue))return null;
             if(next.Kind<active||next.Kind==active&&(active==Cue.Action||active==Cue.Hazard))return null;
             if(next.Kind==Cue.Hazard&&active==Cue.Dialogue&&!waiting.Exists(x=>x.Kind==Cue.Dialogue))
                 waiting.Add(Current);

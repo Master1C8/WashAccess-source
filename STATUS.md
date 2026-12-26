@@ -4,7 +4,23 @@
 Запуск, [выбор маяка](README.md#как-выбрать-маяк), клавиши, прохождение
 и сборка описаны в [README](README.md).
 
-## First-shift video with Ryan
+## Live English tutorial with Ryan
+
+Use `Видео/Первая смена с Райаном/WashAccess — Live English.mp4`. The two older editions below are historical. The [recovery instructions](RESTORE.md#recording-the-first-shift-tutorial) describe the live workflow.
+
+On Apple Silicon macOS the recorder used English gameplay assembly `dd2f42e9a7fa37a441e8fa60243a2961b1df2d0f0ed0df805543f45fea5bdb61` and WashAccess `66af31b0ae25bc157332aea64958ece4d4bc43e52e90f3f8d0febfae09b11564`. The player build `87e50fef980c7b9474db5cf4228be26ef093536e60052cbf31395114d23a27bb` excludes the virtual keyboard and recording hooks. A subsequent menu-only formatter correction covers the brightness range before PlayGame. All 101 distinct recorded phrases matched the updated formatter. Other routes may still produce Russian prompts. Hardware controls, headphone localization, independent blind play and later shifts remain untested here.
+
+The game ran on a disposable profile with stock English assets. The movie starts at PlayGame. AudioRenderer captured the Unity stereo mix with music muted. Both English builds send synthesized speech to a Unity AudioSource. Contacts come from the two original ground raycasts. Breathing follows the snout and chest motion. Long speech now ends on the synthesizer delegate callback. The first single-sample chunk boundary cut off the original F1 at about 18 seconds. The final F1 measured 69.33 seconds.
+
+The recorder submitted ordinary keyboard events. There were 208 speech starts including 31 Ryan cues (one punctuation-only pause), six answer menus with 11 options, four return readings and three invitations. The driver never entered another visit. The slot at the first save had level index 1 and the first completion flag. Its SHA-256 was `a18b4ac173a8593cefb73fdc0c4e5931052a249995fe6fe8b024c7a2642011bc`.
+
+- **04:47.833–05:52.750** — Manual scrub with the first-visit foreleg radar. Left Shift + Y locked the left front leg. Y + O, keyboard steering, crouch, movement, Enter and a manual refill with E occurred without F4. The left leg went from zero to 7,234 of 7,234 mapped points soaped. The other leg picked up 34 of 7,472 points.
+- **06:22.083** — Held F4 started the automatic pass. The main burst on the right front leg ran from 07:00.625 to 07:11.958. The count reached 6,421 of 7,472. This measures sampled foam on the limb before the mid-wash conversation, not a complete per-leg rinse or a human playtest.
+- **10:48.417** — Sprayer pickup began the rinse chapter. The game credited the wash at 13:09.792. The exit and save closed the take with 21,736 frames and 43,471,872 stereo samples. The visual comparison, labels and optional subtitles are explanatory overlays. The footage and sound run on the captured timeline.
+
+Delivery SHA-256 `cf328e1ead39f76a429fad0dc88c9210543a7a27b976d812d01752755ab94a92`. Full decoding passed at 2560×1440, 24 fps, 48 kHz stereo. Decoded audio peaked at 0.819 with relative squared error 0.000898 against the attenuated Unity signal. All 15 chapter boundaries and labels matched. The panel check compared 582 sampled frames covering 288 panels, with maximum mean absolute luma error 1.92 or lower. This is a numeric comparison. Listening checks sampled F1, both answer positions, movement, the invitation, radar, scrubbing and rinse. One guidance prompt interrupted by dialogue and two short bucket messages superseded by later cues remain as captured. Captions retain the prompt text.
+
+## Historical edited first-shift videos
 
 The local editions in `Видео/Первая смена с Райаном/` share the same 3×2 grid, instructions and character voices. The original view stays at the top centre. The two blind-spot views and the audio-only tile remain excluded. The earlier 3×3 movies are separate. Scripted inputs, reconstructed speech and reading pauses illustrate the interface. They do not measure live speech latency or independent blind play.
 

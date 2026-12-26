@@ -3,7 +3,9 @@ using Mono.Cecil.Cil;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 
-const string managed = "WashAccess.app/Contents/Resources/Data/Managed/";
+bool english=args.SequenceEqual(new[]{"--english"});
+var bundle=english?"WashAccess English.app":"WashAccess.app";
+var managed=bundle+"/Contents/Resources/Data/Managed/";
 using var mod = ModuleDefinition.ReadModule(managed+"WashAccess.dll");
 using var game = ModuleDefinition.ReadModule(managed+"Assembly-CSharp.dll");
 var owner = mod.GetType("WashAccess");
@@ -17,6 +19,16 @@ bool Calls(MethodDefinition from, string type, string name) =>
         x.Operand is MethodReference target && target.DeclaringType.FullName == type && target.Name == name);
 void Require(bool condition, string message) {
     if (!condition) throw new InvalidDataException(message);
+}
+foreach(var actor in new[]{"LocomotionAnimationBridge","WalkNWashStepHandler"})
+    Require(Calls(Method(game.GetType(actor),"PlayStepSFX"),"WashAccess","GroundContact"),
+        "Missing grounded foot contact for "+actor);
+if(english){
+    Require(Calls(Method(owner,"speak"),"WashAccess","English") &&
+        Calls(Method(owner,"PumpSpeech"),"WashAccess","RenderVoice") &&
+        Calls(Method(owner,"RenderVoice"),"UnityEngine.AudioSource","Play") &&
+        Calls(Method(owner,"RenderVoice"),"WashAccess","englishCopy"),
+        "Missing in-game English speech path");
 }
 var keys=Method(owner,"FourKeys");
 Require(Calls(Method(owner,"LateUpdate"),"WashAccess","FourKeys") &&
@@ -64,6 +76,6 @@ Require(Calls(Method(owner,"Start"),"AccessPreferences","Load") &&
     Calls(Method(owner,"PersistAudio"),"AccessPreferences","Save") &&
     Calls(Method(owner,"Soundscape"),"BreathMotion","Follow") &&
     Calls(Method(owner,"Soundscape"),"WashAccess","RoomResponse"),"Missing settings or spatial audio hooks");
-foreach(var file in new[]{managed+"WashAccess.dll",managed+"Assembly-CSharp.dll","WashAccess.app/Contents/Frameworks/WashVoice.dylib"})
+foreach(var file in new[]{managed+"WashAccess.dll",managed+"Assembly-CSharp.dll",bundle+"/Contents/Frameworks/WashVoice.dylib"})
     Console.Error.WriteLine($"{Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file)))} {file}");
 Console.Write(prompt);

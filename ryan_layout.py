@@ -19,12 +19,13 @@ def words(text):
         text=text.replace('F '+name,'F'+str(key))
     return text
 
-def paint_plate(draw,views,tunnel):
+def paint_plate(draw,views,tunnel,live=False):
     board=Image.new('RGBA',(W,H),NAVY)
     d=ImageDraw.Draw(board)
     draw(d,24,43,'WashAccess',45,WHITE,True)
     draw(d,342,43,'First shift with Ryan',42,MINT,True)
-    draw(d,1898,43,'Scripted play    /    Illustrative views    /    Reading pauses',30,MUTED,anchor='rm')
+    label='Live game audio' if live else 'Reading pauses'
+    draw(d,1898,43,'Scripted play    /    Illustrative views    /    '+label,30,MUTED,anchor='rm')
     d.rectangle((20,79,1899,82),fill=LINE)
     for i,view in enumerate(views):
         x,y=20+632*(i%3),134+412*(i//3)
@@ -173,7 +174,7 @@ def encode(folder,work,movie,paths,preview=None):
     # resulting 24 Hz timeline. Each tile is derived from one captured frame.
     cmd=['ffmpeg','-nostdin','-v','error','-y','-filter_complex_threads','3']
     if preview is None:
-        cmd+=['-framerate','24','-threads','2','-i',str(folder/'%06d.jpg'),
+        cmd+=['-framerate','24','-threads','2','-start_number',str(getattr(movie,'start',0)),'-i',str(folder/'%06d.jpg'),
               '-i',str(work/'plate.png'),'-f','concat','-safe','0','-i',str(work/'panels.txt')]
         additions=''.join(f'+{extra}*gte(N,{at})' for at,extra in movie.holds)
         timing=f"setpts='PTS{additions}',fps=24,tpad=stop_mode=clone:stop={movie.frames-movie.rawframes},"
@@ -187,6 +188,8 @@ def encode(folder,work,movie,paths,preview=None):
         cmd+=['-i',str(folder/f'{min(source,round(movie.rawframes-sum(n for _,n in movie.holds))-1):06}.jpg'),
               '-i',str(work/'plate.png'),'-i',str(work/filename)]
         timing=''
+    live=not movie.holds and movie.frames==movie.rawframes
+    if live:timing=''
     graph=(
         '[0:v]scale=616:346:flags=lanczos:out_range=tv,setsar=1,format=yuv420p,split=6[a][b][c][d][e][f];'
         '[a]scale=26:16:flags=area,scale=616:346:flags=bilinear,gblur=sigma=9:steps=3[blur];'
@@ -199,7 +202,10 @@ def encode(folder,work,movie,paths,preview=None):
         +timing+'pad=2560:1440:20:134[tiles];'
         '[tiles][1:v]overlay=0:0[layout];[layout][2:v]overlay=0:902[body];'
         f"[body][3:v]overlay=enable='gte(n,{movie.rawframes})',format=yuv420p[out]")
-    cmd+=['-i',str(work/'end.png'),'-filter_complex',graph,'-map','[out]']
+    if live:
+        graph=graph.split('[body][3:v]')[0]+'[body]format=yuv420p[out]'
+    else:cmd+=['-i',str(work/'end.png')]
+    cmd+=['-filter_complex',graph,'-map','[out]']
     if preview is None:
         cmd+=['-frames:v',str(movie.frames),'-c:v','libx264','-threads','5','-crf','17','-preset','veryfast',
               '-g','48','-pix_fmt','yuv420p','-color_primaries','bt709','-color_trc','bt709','-colorspace','smpte170m',

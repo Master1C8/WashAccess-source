@@ -12,7 +12,7 @@ public sealed partial class WashAccess
 {
     const string Welcome="Добро пожаловать в WashAccess. Нажмите Эф один, чтобы узнать, как играть. ";
     const string KeyGuide="Эф два — узнать, что сейчас происходит. Эф три — узнать, что делать дальше. Эф четыре — выполнить предложенное действие автоматически. ";
-    const string SelectKeys="Таб и Шифт Таб — выбор. Ввод — подтвердить.";
+    const string SelectKeys="Таб и Шифт Таб — выбор. Стрелки — навигация. Ввод — подтвердить.";
     const string LineKeys="Точка — следующая реплика. Ви — повтор реплики.";
     const string ManualOnly="Этот шаг выполните сами. ";
     bool welcomed;
@@ -32,7 +32,7 @@ public sealed partial class WashAccess
         ToolManager.GetCurrentTool()&&!DialogCommands.IsDialogueRunning;
     string MenuKeys(){
         var controls=Controls();
-        if(controls.Length==0)return "Би — прочитать экран.";
+        if(controls.Length==0)return "Би — прочитать экран. Эйч — справка.";
         return SelectKeys+(controls.Any(x=>x is Slider)?" Стрелки влево и вправо — изменить значение.":"")+
             (controls.Any(x=>x is Toggle&&x.GetComponentInParent<TMPro.TMP_Dropdown>())?" Эскейп — закрыть список.":"")+
             " Би — прочитать экран. Эйч — справка.";
@@ -40,34 +40,40 @@ public sealed partial class WashAccess
     string FloorKeys(){
         var model=ToolManager.GetCurrentTool().GetModel();
         bool carry=model is ToolModelBucket or ToolModelFootstool;
-        string keys="Дабл ю, Эй, Эс, Ди — ходьба. Ай, Джей, Кей, Эл — обзор. Левый Опшн — медленнее. Правый Шифт — быстрее. Пробел — прыжок. Левый Контрол — присесть. "+
+        string keys="Дабл ю, Эй, Эс, Ди или стрелки — ходьба. Ай, Джей, Кей, Эл — обзор. Левый Опшн замедляет обзор. Правый Шифт ускоряет обзор. Пробел — прыжок. Левый Контрол или Си — присесть. "+
             (carry?"Ар — поиск места. ":"Эн и Шифт Эн — ориентиры. Ар — маяк. Эм — режим маршрута. ")+
-            "Ар и О — направление. Эф — препятствия. Кью — цель. Латинская Е — действие. Ти — предмет. Пи — задание. ";
+            "О — курс и наклон. Ар и О — направление. Эф — препятствия. Кью — цель. Латинская Е — действие. Ти — предмет. Пи — задание. ";
+        if(model is ToolModelEmpty)keys+="Ввод — тявкнуть. ";
+        if(model is ToolModelSponge&&FirstVisit())keys+="Левый Шифт с Игреком — радар ближайшей передней лапы. ";
         if(!(model is ToolModelBucket))keys+="Шифт Ти — ведро. ";
         if(model is ToolModelSponge or ToolModelSprayer)
             keys+="Игрек — поиск "+(model is ToolModelSponge?"грязи":"пены")+". Игрек и О — поправка. Ввод — применить инструмент. ";
-        if(placedStool&&!(model is ToolModelFootstool))keys+="Обратная косая черта — табурет. ";
+        if(carry)keys+="Эн — справка по размещению. Эм — режим маршрута. ";
+        if(placedStool&&!(model is ToolModelFootstool))keys+="Обратная косая черта — табурет, вместе с О — направление. ";
         if(FindFirstObjectByType<InteractableJukebox>())keys+="Шифт Эм — музыкальный автомат. ";
         if(ringing)keys+="Апостроф — телефон. ";
-        if(itemKind!=""||Delivery()||PicnicVisit()||StationVisit())keys+="Точка с запятой — цель задания. ";
+        if(itemKind!=""||Delivery()||PicnicVisit()||StationVisit())keys+="Точка с запятой — цель задания, с Шифтом — предыдущая. ";
+        if(basketReady||itemCount>0||shipment!=null)keys+="Левый Шифт с Ар — поиск предметов задания. ";
         if(WalkNWashSceneState.TryGetActiveDragon(out var d)&&d.skin&&d.skin.gameObject.activeInHierarchy&&d.headTransform&&
             WalkNWashSceneState.GetDragonState() is not (Visit.WaitingToAppear or Visit.Exited)){
             keys+="Эф шесть — подробность речи. Эф семь — громкость окружения. ";
             if(WalkNWashSceneState.GetDragonState()==Visit.WaitingOnBeingWashed)
-                keys+="Запятая и Шифт Запятая — зоны. Косая черта — маяк зоны. Шифт Ви — последнее событие. "+
-                    "Левая квадратная скобка — подъём, с Шифтом — спуск. Правая — опора. ";
+                keys+="Запятая и Шифт Запятая — зоны. Косая черта — маяк зоны, вместе с О или Кью — направление. "+
+                    "Левая квадратная скобка — подъём, с Шифтом — спуск, с О — направление. Правая — опора. ";
         }
         return keys+"Джи — звук поверхности. Ю — названия областей. Би — экран. Эйч — подробная справка. Эскейп — пауза.";
     }
     string HelpKeys(Screen screen){
         string keys=screen switch {
             Screen.Menu=>MenuKeys(),
-            Screen.Choice=>SelectKeys+" Ви — повтор реплики.",
-            Screen.Line=>LineKeys,
+            Screen.Choice=>SelectKeys+" Ви — повтор реплики. Би — экран. Эйч — подробная справка.",
+            Screen.Line=>LineKeys+" Би — экран. Эйч — подробная справка.",
             Screen.Story=>sceneHint,
             Screen.Floor=>FloorKeys(),
             _=>"Дождитесь загрузки."
         };
+        if(screen!=Screen.Choice&&screen!=Screen.Line&&lastLine!="")keys+=" Ви — повтор реплики.";
+        if(screen==Screen.Floor||lastLine!="")keys+=" Шифт Ви — последнее событие.";
         return KeyGuide+(screen==Screen.Floor?"Короткое нажатие — один шаг. Удерживайте для продолжения. Повторное нажатие отменяет помощь. ":
             "Здесь Эф четыре только подсказывает. ")+keys+" Икс — остановить речь. Зет — повтор сообщения.";
     }

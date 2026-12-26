@@ -11,10 +11,9 @@ public sealed partial class WashAccess
     static readonly bool legMovie=false;
 #else
     static readonly bool legMovie=System.Environment.GetEnvironmentVariable("WASH_LEG")=="1";
-    readonly List<int> legPixels=new List<int>();
-    int legMissing=-1,legBest=int.MaxValue,legSite,legFoam;
-    float legAt,legLog,legProgress,legFinish,legNext;
-    bool rewet;
+    int legSite;
+    float legAt,legLog,legFinish,legNext;
+    bool rewet,askedLegAim;
     bool readyToUse,heardDirt,heardScrub;
     float beaconUntil,strokeAt,restUntil;
     string movieTarget="";
@@ -32,58 +31,11 @@ public sealed partial class WashAccess
         new Vector2(-1.77f,1.13f),new Vector2(-1.65f,.02f),new Vector2(-.13f,-.12f),
         new Vector2(-1.68f,-.1f),new Vector2(-1.55f,2.15f),new Vector2(-.04f,2.35f),new Vector2(-1.58f,1.4f)
     };
-    Vector3 LegPoint(int id){
-        var sample=dirtSamples[id];
-        int i=sample.face;
-        var a=vertices[indices[i]];
-        return surfaceFrame.TransformPoint(a+(vertices[indices[i+1]]-a)*sample.weights.x+(vertices[indices[i+2]]-a)*sample.weights.y);
-    }
-    void LegRadar(Vector3 pos,Quaternion aim){
-        if(legPixels.Count==0){
-            var weights=skin.sharedMesh.boneWeights;
-            var hand=bones.First(t=>t&&t.name=="hand.l");
-            if(hand.position.x>0)hand=bones.First(t=>t&&t.name=="hand.r");
-            string side=hand.name.Substring(4);
-            var limb=bones.Select(b=>b&&b.name.EndsWith(side)&&!b.name.Contains("toes")&&System.Text.RegularExpressions.Regex.IsMatch(b.name,"arm|hand|thumb|middle|ring|pinky")).ToArray();
-            for(int id=0;id<dirtSamples.Count;id++){
-                var s=dirtSamples[id];
-                int j=s.weights.x>s.weights.y?1:2;
-                if(1-s.weights.x-s.weights.y>Mathf.Max(s.weights.x,s.weights.y))j=0;
-                if(limb[weights[indices[s.face+j]].boneIndex0])legPixels.Add(id);
-            }
-            Debug.Log($"[leg] {hand.name} {hand.position} dirty={legPixels.Count} mapped={dirtSamples.Count}");
-        }
-        candidates.Clear();
-        var inv=Quaternion.Inverse(aim);
-        legMissing=legFoam=0;
-        foreach(int id in legPixels){
-            var p=Sample(dirtSamples[id].tex);
-            if(p.g>20){legFoam++;continue;}
-            legMissing++;
-            var v=LegPoint(id)-pos;
-            var cell=Vector3Int.RoundToInt(v*9);
-            var local=inv*v;
-            float score=local.magnitude-.77f*local.z+.28f*(1-p.b/255f);
-            if(!candidates.TryGetValue(cell,out var old)||old.score>score)candidates[cell]=(local,score);
-        }
-        float best=1000;
-        radarClear=false;
-        foreach(var c in candidates.Values){
-            var delta=aim*c.local;
-            float dist=delta.magnitude;
-            bool clear=Physics.Raycast(pos+.1f*delta.normalized,delta.normalized,out var hit,dist+.12f,385)&&Mathf.Abs(hit.distance+.1f-dist)<.105f;
-            float score=c.score+(clear?0:8)+(dist>2.01f?4:0);
-            if(score>=best)continue;
-            best=score;radarPoint=pos+delta;radarClear=clear;radarAim=c.local;radarAt=Now;
-        }
-        if(radarPoint.HasValue)Beacon(radarAim);
-        if(legMissing<legBest){legProgress=Now;legBest=legMissing;}
-    }
     bool LegWash(List<Key> keys,Vector3 pos,Quaternion rot,ToolModelSponge sponge,ref string wanted){
         float fill=(float)water.GetValue(sponge);
         if(legAt==0&&fill<.1f)return false;
         if(legAt==0){legAt=legProgress=Now;MovieEvent("leg","start");}
-        if(Now-movieStart>150){Debug.Log("[leg] timeout");Application.Quit();return true;}
+        if(Now-legAt>190){Debug.Log("[leg] timeout");Application.Quit();return true;}
         if(fill<.09f&&legMissing!=0&&!rewet){
             rewet=true;movieTarget="";heardDirt=false;heardScrub=false;
             MovieEvent("guide","dry");movieWait=Now+3.3f;return true;
@@ -94,9 +46,17 @@ public sealed partial class WashAccess
             wanted="Смочить губку";return false;
         }
         moved=Now;
+        if(lesson&&!virtualKeys.yKey.isPressed)keys.Add(Key.LeftShift);
         keys.Add(Key.Y);
         if(!heardDirt){heardDirt=true;MovieEvent("guide","locate");restUntil=Now+4.3f;}
+        if(lesson&&!askedLegAim&&radarPoint.HasValue&&legPixels.Count>0&&Now>legAt+2.8f&&!Busy()){
+            keys.Add(Key.O);askedLegAim=true;restUntil=Now+2;return true;
+        }
+        if(lesson&&askedLegAim&&!heardScrub&&Now<legAt+12&&Busy())restUntil=Now+.8f;
         if(Now<restUntil){if(heardScrub&&pos.x> -3)keys.Add(Key.LeftCtrl);legProgress=Now;return true;}
+        if(lesson&&legMissing>=0&&legPixels.Count>0&&(legMissing==0||legMissing*100<legPixels.Count&&Now-legProgress>18)){
+            keys.Clear();lessonContact=true;lessonNext=Now+4;MovieEvent("leg",legMissing==0?"covered":"pass");return true;
+        }
         if(legMissing==0&&legPixels.Count>0){
             if(legFinish==0){legFinish=Now;MovieEvent("leg","covered");}
             if(Now-legFinish>9){

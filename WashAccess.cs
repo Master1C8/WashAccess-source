@@ -14,8 +14,10 @@ using com.gatordragongames.washnwalk.tools;
 public sealed partial class WashAccess : MonoBehaviour
 {
     const string Voice="@executable_path/../Frameworks/WashVoice.dylib";
+#if !ENGLISH_BUILD
     [DllImport(Voice)] static extern int speak(string text,int role);
     [DllImport(Voice)] static extern int speaking();
+#endif
     static WashAccess self;
 #if TEST_BUILD
     static readonly bool test=Environment.GetEnvironmentVariable("WASH_SMOKE")=="1";
@@ -71,7 +73,12 @@ public sealed partial class WashAccess : MonoBehaviour
     static float Now=>Time.realtimeSinceStartup;
 #endif
     static readonly string profile=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Personal),
-        "Library","Application Support",demo?"org.washaccess.demo/"+Guid.NewGuid().ToString("N"):test||probe?"org.washaccess.test/"+Guid.NewGuid().ToString("N"):"org.washaccess.prototype");
+        "Library","Application Support",demo?"org.washaccess.demo/"+Guid.NewGuid().ToString("N"):test||probe?"org.washaccess.test/"+Guid.NewGuid().ToString("N"):PlayerProfile);
+#if ENGLISH_BUILD
+    const string PlayerProfile="org.washaccess.english";
+#else
+    const string PlayerProfile="org.washaccess.prototype";
+#endif
     public static string Profile()=>profile;
     public static void Install(){
         if(self) return;
@@ -116,13 +123,15 @@ public sealed partial class WashAccess : MonoBehaviour
         if(self&&s!="")self.MovieEvent("speech",s);
         if(lesson&&s!=""){
             if(self&&self.recording)self.LessonSpeech(kind,s);
+#if !ENGLISH_BUILD
             lastSpeech=s;lastRole=role;
             return;
+#endif
         }
 #endif
         if(test||probe)Debug.Log("[WA] "+s);
         if(s=="")speech.Reset();
-#if TEST_BUILD
+#if TEST_BUILD && !ENGLISH_BUILD
         if(probe&&(!demo||demoCheck)&&!(fourTest&&kind==Cue.Invitation)&&!(talkTest&&(s==""||kind==Cue.Invitation||s==TalkInterruption))&&!(castTest&&(s==""||role>=1&&role<=3))){
             if(s!=""){lastSpeech=s;lastRole=role;}
             return;
@@ -146,10 +155,17 @@ public sealed partial class WashAccess : MonoBehaviour
     }
     static bool Busy()=>speech.Pending||Now>=voiceRetry&&Playing();
     static void PumpSpeech(){
+#if ENGLISH_BUILD
+        RenderVoice();
+#endif
         if(!speech.Pending||Now<voiceRetry)return;
         bool playing=Playing();
         if(Now<voiceRetry)return;
+#if ENGLISH_BUILD
+        var line=speech.Next(Now,playing,finishInvitation:true);
+#else
         var line=speech.Next(Now,playing);
+#endif
         if(line==null)return;
         try {
 #if TEST_BUILD

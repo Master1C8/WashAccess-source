@@ -38,7 +38,7 @@ public sealed partial class WashAccess
         touched=otherContact=-10;
         width=height=rubTexture=0;
         region=spokenRegion="";
-        dirtSamples.Clear();foamSamples.Clear();foamMapped=false;foamPixels=0;candidates.Clear();
+        ClearLeg();dirtSamples.Clear();foamSamples.Clear();foamMapped=false;foamPixels=0;candidates.Clear();
         if(surface)surface.volume=0;
         surfaceText="Вне тела";
     }
@@ -146,6 +146,7 @@ public sealed partial class WashAccess
 #if MOVIE_BUILD
         if(legMovie&&recording&&dirtSamples.Count>0){LegRadar(pos,aim);return;}
 #endif
+        if(foreleg&&!Scanning&&!rinse&&mapped){LegRadar(pos,aim);return;}
         // Rank surface samples by aim and range. The beacon does not move the view.
         Vector3 eye=surfaceFrame.InverseTransformPoint(pos);
         var inv=Quaternion.Inverse(aim);
@@ -314,6 +315,9 @@ public sealed partial class WashAccess
             foamPixels=0;
             foreach(var pixel in pixels)if(pixel.g>20)foamPixels++;
             if(!mapped&&indices!=null&&uv!=null&&uv.Length==vertices.Count)MapStains();
+#if MOVIE_BUILD && ENGLISH_BUILD
+            RecordLegMask();
+#endif
             lastMask=Now;
             if(maskFailures>0){
                 Debug.Log("[WA] radar recovered");
@@ -374,6 +378,10 @@ public sealed partial class WashAccess
     void Surface(Keyboard k,Vector3 pos,Quaternion rot,ToolModel model){
         if(k.uKey.wasPressedThisFrame){announceRegion=!announceRegion;Say(announceRegion?"Названия областей включены":"Названия областей выключены");}
         if(k.gKey.wasPressedThisFrame){tones=!tones;Say(tones?"Звук поверхности включён":"Звук поверхности выключен");}
+        if(!k.yKey.isPressed||Scanning||!(model is ToolModelSponge))foreleg=false;
+        if(k.yKey.wasPressedThisFrame&&k.leftShiftKey.isPressed&&model is ToolModelSponge&&FirstVisit()&&!Scanning){
+            ClearLeg();foreleg=true;
+        }
         if(!k.yKey.isPressed&&!Scanning){approachPoint=null;radarPoint=null;radarClear=false;lastAdvice="";washPath.until=0;}
         if(Now<retrySurface||Now<nextBake&&!k.qKey.wasPressedThisFrame&&!k.yKey.wasPressedThisFrame&&
            !(k.yKey.isPressed&&k.oKey.wasPressedThisFrame))return;

@@ -4,6 +4,14 @@
 и нажмите её на любом экране. Если Mac меняет яркость или громкость,
 удерживайте **Fn** (клавишу с глобусом) вместе с функциональной клавишей.
 
+## English first shift
+
+Open **WashAccess English.app** for the original English game and the English WashAccess first-shift route. Press **F1** to hear F2 through F4 followed by the current controls. Press X to stop speech or Z to repeat it. When Ryan asks a question, use Tab or Shift + Tab to hear each numbered reply. Enter confirms the focused reply.
+
+With a wet sponge, hold **Left Shift + Y** to focus on the nearest front leg during the first visit. Keep Y down while aiming with I, J, K and L. Press O for the direction. Move with W, A, S and D or the arrows. C or Left Control crouches. Hold Enter to scrub. Release Y to leave the leg scan. Face the bucket and press E to wet the sponge again.
+
+**F4** can take over the next recommended action. Hold it to continue across multiple areas and release to stop. It can move to another body part or refill the sponge. It does not choose a reply. Foam marks scrubbed spots. The sprayer must still rinse the foam away. F7 adjusts the distance-based sound of footsteps and breathing.
+
 ## Четыре основные клавиши
 
 1. **F1 — какие кнопки работают?** Диктор сначала объясняет F2, F3 и F4,
@@ -187,7 +195,7 @@ Tab и подтверждайте вводом. Первый вариант мо
   B — прочитать доступные текстовые подписи экрана.
 - WASD или стрелки — ходьба. Мышь либо J/L — поворот, I/K — вверх и вниз.
   Левый Option замедляет движение обзора с клавиатуры. Правый Shift ускоряет
-  поворот и движение инструмента. Левый Ctrl — присесть.
+  поворот и движение инструмента. Левый Ctrl или C — присесть.
 - N — следующий ориентир, Shift+N — предыдущий. Направления по циферблату: 12 впереди, 3 справа,
   6 сзади, 9 слева. Удерживать R для звукового маяка. Сигнал учащается
   при приближении; сзади звучит ниже. O — уточнить курс и направление.

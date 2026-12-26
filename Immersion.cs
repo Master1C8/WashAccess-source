@@ -11,7 +11,7 @@ public sealed partial class WashAccess
     readonly AudioSource[] room=new AudioSource[(int)Layer.Count];
     readonly Transform[] joints=new Transform[8];
     readonly Vector3[] previousJoint=new Vector3[8];
-    AudioClip air,grain,drops,drone;
+    AudioClip air,grain,drops,drone,breathing;
     AudioClip dunk,trickle;
     ToolModelSponge lastSponge;
     float previousSpongeWater,nextDrop;
@@ -46,6 +46,18 @@ public sealed partial class WashAccess
         for(int i=0;i<fade;i++)data[i]=Mathf.Lerp(data[i+n],data[i],i/(float)fade);
         var samples=new float[n];
         for(int i=0;i<n;i++)samples[i]=data[i]/peak;
+        if(title=="WA breath"){
+            // Two broad, slightly irregular resonances give the snout a lower
+            // texture than the rain. The inhale and exhale control pitch in Mix.
+            float lo=0,v=0,hi=0,w=0;
+            for(int i=0;i<n;i++){
+                float s=samples[i];
+                v+=.031f*(s-lo-.17f*v);lo+=.031f*v;
+                w+=.071f*(s-hi-.22f*w);hi+=.071f*w;
+                float blend=Mathf.Min(1,Mathf.Min(i,n-1-i)/600f);
+                samples[i]=Mathf.Clamp(.70f*s+blend*(1.02f*lo+.72f*hi),-1,1);
+            }
+        }
         var clip=AudioClip.Create(title,n,1,rate,false);
         clip.SetData(samples,0);return clip;
     }
@@ -90,7 +102,8 @@ public sealed partial class WashAccess
     }
     void InitRoom(){
         dunk=SpongeWater(true);trickle=SpongeWater(false);
-        air=NoiseBed("WA breath",27,.055f,.24f,5);
+        breathing=NoiseBed("WA breath",81,.014f,.082f,3);
+        air=NoiseBed("WA air",27,.055f,.24f,5);
         drone=NoiseBed("WA chest",54,.013f,.037f,3);
         grain=NoiseBed("WA scales",11,.27f,.77f,15);
         drops=MakeWater();
@@ -102,11 +115,16 @@ public sealed partial class WashAccess
             AudioHelper.SetupAudioSourceForSFX(source);
             source.playOnAwake=false;source.loop=layer!=Layer.Tap&&layer!=Layer.Dip&&layer!=Layer.Drips;
             source.dopplerLevel=0;source.spatialBlend=1;source.volume=0;
-            source.minDistance=layer==Layer.Breath?2.4f:1.3f;source.maxDistance=32;
+            source.minDistance=layer==Layer.Breath?6f:1.3f;source.maxDistance=32;
+            if(layer==Layer.Breath){
+                source.outputAudioMixerGroup=null;
+                source.priority=20;
+            }
             if(layer==Layer.Dip)source.minDistance=3;
             source.rolloffMode=AudioRolloffMode.Logarithmic;
             source.clip=layer switch {
-                Layer.Breath or Layer.Weather or Layer.Water or Layer.Reflection=>air,
+                Layer.Breath=>breathing,
+                Layer.Weather or Layer.Water or Layer.Reflection=>air,
                 Layer.Chest or Layer.Footing or Layer.Purr=>drone,
                 Layer.Bucket or Layer.Tap=>drops,
                 Layer.Dip=>dunk,Layer.Drips=>trickle,
@@ -122,7 +140,7 @@ public sealed partial class WashAccess
     }
     void ReleaseRoom(){
         QuietRoom();
-        foreach(var clip in new[]{air,grain,drone,drops,dunk,trickle})if(clip)Destroy(clip);
+        foreach(var clip in new[]{air,grain,drone,drops,dunk,trickle,breathing,koboldStep,dragonStep})if(clip)Destroy(clip);
     }
     void Mix(Layer layer,Vector3 where,float volume,float pitch){
         var a=room[(int)layer];
@@ -193,7 +211,7 @@ public sealed partial class WashAccess
             roomLevel=(roomLevel+1)%4;
             Say("Звуки окружения: "+levelNames[roomLevel]+PersistAudio());
         }
-        if(roomLevel==0){QuietRoom();return;}
+        if(roomLevel==0){foreach(var foot in feetAudio)if(foot&&foot.isPlaying)foot.Stop();QuietRoom();return;}
         if(!look)look=FindFirstObjectByType<LookController>();
         if(!look){QuietRoom();return;}
         if(!air)InitRoom();
@@ -227,6 +245,7 @@ public sealed partial class WashAccess
         float exhale=Mathf.Sin(Mathf.PI*Mathf.Clamp01((breathClock-.4f)/.51f));
         var nose=joints[0]?joints[0].position:d.headTransform.position;
         var chest=joints[1]?joints[1].position:d.skin.bounds.center;
+        float restIn=inhale,restOut=exhale;
         if(joints[1]){
             float sample=breathingShape>=0?d.skin.GetBlendShapeWeight(breathingShape)*.0005f:
                 joints[1].TransformPoint(ribSample).y-actor.position.y;
@@ -236,7 +255,14 @@ public sealed partial class WashAccess
         if(walk&&stationary)ObserveMotion(d.animator,animated);
 #endif
         float facing=Vector3.Dot((nose-d.headTransform.position).normalized,(ear-nose).normalized);
-        Mix(Layer.Breath,nose,(.30f*inhale+.49f*exhale)*(.78f+.22f*facing),pitchScale*(.79f+.44f*inhale+.09f*facing));
+        // Retain an audible cycle when rib displacement is too small to measure.
+        inhale=Mathf.Max(inhale,.65f*restIn);
+        exhale=Mathf.Max(exhale,.65f*restOut);
+        Mix(Layer.Breath,nose,(.48f*inhale+.72f*exhale)*(.87f+.13f*facing),pitchScale*(.70f+.56f*inhale+.08f*facing));
+#if MOVIE_BUILD
+        if(recording&&Time.frameCount%12==0)
+            MovieEvent("breath",$"{room[(int)Layer.Breath].volume:F3} {Vector3.Distance(nose,ear):F2}");
+#endif
         Mix(Layer.Chest,chest,(.035f+.23f*exhale)/pitchScale,pitchScale*(.84f+.13f*inhale));
         for(int i=2;i<8;i++){
             if(!joints[i])continue;

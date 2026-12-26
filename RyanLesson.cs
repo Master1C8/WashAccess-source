@@ -3,6 +3,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Unity.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -15,10 +16,19 @@ public sealed partial class WashAccess
     static bool lesson=>lessonRequested&&fourTest&&walk&&fixedFrames;
     FileStream lessonAudio;
     string lessonPath;
-    int lessonFrames,lessonStage,lessonAnswers,lessonAttempts;
+    int lessonFrames,lessonStage,lessonAttempts;
     float lessonNext,lessonLine,lessonProgress;
-    bool lessonChoice,lessonWait,lessonContact,lessonHeld;
+    bool lessonWait,lessonContact,lessonHeld;
     Visit? lessonState;
+#if !ENGLISH_BUILD
+    int lessonAnswers;
+    bool lessonChoice;
+#endif
+#if ENGLISH_BUILD
+    int replyMoves;
+    bool submitted;
+    float quietUntil;
+#endif
     void LessonSpeech(Cue kind,string text){
         if(kind==Cue.Dialogue){
             MovieEvent("line",text);
@@ -50,6 +60,28 @@ public sealed partial class WashAccess
             MovieEvent("meter",Mathf.RoundToInt(clean*10000)+" "+Mathf.RoundToInt(soap*10000));
             lessonProgress=Now+.25f;
         }
+#if ENGLISH_BUILD
+        if(Busy()||announceAt>0)quietUntil=Now+.95f;
+        if(DialogCommands.IsDialogueRunning){
+            lessonHeld=lessonWait=false;
+            var options=Controls().OfType<Yarn.Unity.OptionItem>().ToArray();
+            if(options.Length==0){replyMoves=0;submitted=false;}
+            if(Now<quietUntil||Now<lessonLine||submitted)return;
+            if(options.Length>0){
+                if(!selected||!options.Any(o=>o.gameObject==selected)||focus==""){
+                    keys.Add(Key.Tab);lessonLine=Now+1;return;
+                }
+                MovieEvent("choice",focus);
+                if(options.Length>1&&replyMoves<options.Length){
+                    keys.Add(Key.Tab);replyMoves++;
+                }else{
+                    keys.Add(Key.Enter);submitted=true;
+                }
+            }else keys.Add(Key.Period);
+            lessonLine=Now+1.4f;lessonNext=Now+2;return;
+        }
+        submitted=false;replyMoves=0;
+#else
         if(DialogCommands.IsDialogueRunning){
             lessonHeld=lessonWait=false;
             bool option=selected&&focus!=""&&selected.GetComponent<Yarn.Unity.OptionItem>();
@@ -65,17 +97,33 @@ public sealed partial class WashAccess
             }else keys.Add(Key.Period);
             lessonLine=Now+1.2f;lessonNext=Now+1.7f;return;
         }
+#endif
         if(!OnFloor()||state is Visit.WalkingToWash or Visit.WalkingToExit)return;
+#if !ENGLISH_BUILD
         if(lessonHeld&&!lessonContact&&gotProgress&&clean>.045f&&soap>0&&
             ToolManager.GetCurrentTool()?.GetModel() is ToolModelSponge){
             lessonContact=true;lessonHeld=false;lessonNext=Now+1.6f;
             MovieEvent("guide","release");return;
         }
+#endif
         if(press.Active||virtualKeys.f4Key.wasPressedThisFrame){
             if(lessonHeld)keys.Add(Key.F4);
             return;
         }
         if(virtualKeys.f4Key.isPressed){lessonHeld=false;return;}
+#if ENGLISH_BUILD
+        if(!lessonContact&&lessonStage==3&&ToolManager.GetCurrentTool()?.GetModel() is ToolModelSponge manual&&
+           (legAt>0||(float)water.GetValue(manual)>.1f&&Now>=quietUntil)){
+            if(press.Active||usingController){LessonFail("Assist during manual scan");return;}
+            var pos=LookController.GetLookPosition();
+            var rot=LookController.GetLookRotation();
+            string target="";
+            if(Now<movieWait)return;
+            if(!LegWash(keys,pos,rot,manual,ref target)&&target!="")RefillByHand(keys,pos,rot);
+            return;
+        }
+        if(Now<quietUntil)return;
+#endif
         if(Now<lessonNext)return;
         void Press(Key k,string id,float pause){
             keys.Add(k);MovieEvent("guide",id);lessonNext=Now+pause;
@@ -92,8 +140,39 @@ public sealed partial class WashAccess
         lessonWait=false;
         if(offered==null||offered.kind==Work.Manual)return;
         lessonHeld=state==Visit.WaitingOnBeingWashed&&!(offered.target is InteractableDragonTalk);
+#if ENGLISH_BUILD
+        // A single pickup and a single dip. No chaining until the manual leg is done.
+        if(!lessonContact)lessonHeld=false;
+        if(lessonHeld&&firstHold){firstHold=false;MovieEvent("leg","automatic");}
+#endif
         Press(Key.F4,lessonHeld?"hold":"tap",1);
     }
+#if ENGLISH_BUILD
+    bool firstHold=true;
+    void RefillByHand(List<Key> keys,Vector3 pos,Quaternion rot){
+        var bucket=PlacedBucket();
+        var dip=FindObjectsByType<InteractableWetSponge>(FindObjectsSortMode.None)
+            .FirstOrDefault(x=>bucket&&x.bucket==bucket.GetPlacedModel());
+        if(!dip){LessonFail("Missing bucket");return;}
+        if(Interactable.GetCachedInteractable()==dip){
+            if(!virtualKeys.eKey.isPressed){keys.Add(Key.E);movieWait=Now+3.3f;}
+            return;
+        }
+        var d=dip.transform.position-pos;
+        var angles=Quaternion.LookRotation(d).eulerAngles;
+        float yaw=Mathf.DeltaAngle(rot.eulerAngles.y,angles.y);
+        float pitch=Mathf.DeltaAngle(rot.eulerAngles.x,angles.x);
+        if(Mathf.Abs(yaw)>1)keys.Add(yaw>0?Key.L:Key.J);
+        if(Mathf.Abs(pitch)>1)keys.Add(pitch>0?Key.K:Key.I);
+        if(Mathf.Max(Mathf.Abs(yaw),Mathf.Abs(pitch))<12)keys.Add(Key.LeftAlt);
+        if(d.magnitude>1.45f&&Mathf.Abs(yaw)<20)keys.Add(Key.W);
+    }
+    void RecordLegMask(){
+        if(!lesson||!recording||legPixels.Count==0||pixels==null)return;
+        int Covered(List<int> ids)=>ids.Count(id=>Sample(dirtSamples[id].tex).g>20);
+        MovieEvent("legs",$"{legSide} {Covered(legPixels)} {legPixels.Count} {Covered(otherLegPixels)} {otherLegPixels.Count} {(press.Active?1:0)}");
+    }
+#endif
     void LessonFail(string reason){
         Debug.LogError("[lesson] FAIL "+reason);
         Application.Quit();
@@ -113,7 +192,7 @@ public sealed partial class WashAccess
         lessonAudio=new FileStream(Path.Combine(lessonPath,"audio.f32"),FileMode.CreateNew,FileAccess.Write);
         var eof=new WaitForEndOfFrame();
         Debug.Log($"[lesson] begin {UnityEngine.Screen.width}x{UnityEngine.Screen.height} hz={hz} musicMuted={music.mute}");
-        while(lessonFrames<24*650){
+        while(lessonFrames<24*1550){
             yield return eof;
             if(!music||!music.mute){LessonFail("music mute lost");yield break;}
             int count=AudioRenderer.GetSampleCountForCaptureFrame();

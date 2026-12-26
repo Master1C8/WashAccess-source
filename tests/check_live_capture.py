@@ -1,0 +1,44 @@
+"""Boundary checks for live captures. These fixtures do not exercise Unity."""
+from pathlib import Path
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from live_ryan import leg_passes, replies, speech, verify_chapters
+
+def rejects(fn,events,why):
+    try:fn(events)
+    except ValueError as error:
+        assert why in str(error),error
+    else:raise AssertionError('Expected '+why)
+
+events=[(0,'leg','start'),(1,'legs','.l 0 100 0 100 0'),
+        (4,'legs','.l 100 100 0 100 0'),(5,'leg','covered'),
+        (8,'leg','automatic'),(10,'legs','.l 100 100 40 100 1'),
+        (12,'legs','.l 100 100 98 100 1')]
+assert leg_passes(events)==(0,5,10,12,'Left','Right')
+def changed(index,line):
+    rows=events[:]
+    rows[index]=(*rows[index][:2],line)
+    return rows
+rejects(leg_passes,changed(2,'.l 100 100 0 100 1'),'Assistance running during manual')
+rejects(leg_passes,changed(2,'.l 78 100 0 100 0'),'Manual leg incomplete')
+rejects(leg_passes,changed(2,'.l 100 100 98 100 0'),'Opposite leg washed before F4')
+rejects(leg_passes,changed(6,'.l 100 100 52 100 1'),'Automatic leg incomplete')
+rejects(leg_passes,changed(6,'.r 100 100 98 100 1'),'Leg mapping changed')
+menu=[(1,'spoken','5 400 200 Reply 1 of 2. First'),(4,'spoken','5 400 200 Reply 2 of 2. Second'),
+      (7,'spoken','5 400 200 Reply 1 of 2. First'),(10,'keys','Enter')]
+assert replies(menu)[4]==(2,('First','Second'))
+rejects(replies,menu[:-1],'Unconfirmed menu')
+rejects(replies,menu[:1]+menu[2:],'First')
+rejects(speech,[(0,'spoken','0 400 200 Радар')],'Non-English speech')
+print('PASS manual and assisted leg evidence, reply order, English speech')
+
+# A high movie timescale can collapse the first chapters to zero in MP4.
+# Keep counts and labels intact to exercise the timing check itself.
+metadata=''.join(f'[CHAPTER]\nTIMEBASE=1/1000\nSTART={i*60000}\nEND={(i+1)*60000}\ntitle=Part {i}\n' for i in range(15))
+chapters=[dict(start_time=str(i*60),end_time=str((i+1)*60),tags={'title':f'Part {i}'}) for i in range(15)]
+def check_times(rows):
+    verify_chapters({'chapters':rows},metadata)
+check_times(chapters)
+rejects(check_times,[dict(chapters[0],end_time='0'),*chapters[1:]],'Chapter boundary Part 0')
+rejects(check_times,[chapters[0],dict(chapters[1],start_time='0'),*chapters[2:]],'Chapter boundary Part 1')
+print('PASS MP4 chapter boundaries')

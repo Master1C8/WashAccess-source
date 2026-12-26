@@ -23,6 +23,14 @@ The [quick start](README.md#четыре-основные-клавиши) descri
 - **Conversation** has one notification owner, `CheckTalk`. When another interaction becomes available, F4 stops working on the surface. The player can request F3, then F4 to approach. Pressing F4 over a response must keep focus on that response without submitting it.
 - **Limits** include physical keyboard and mouse checks, listening, stale-target transitions and non-Ryan layouts. Other visitors use local radar guidance for surface work. Special tasks can return manual instructions. The diagnostic does not play any part of a later visit.
 
+## First-shift comparison
+
+- With empty hands F1 includes the arrow keys, C, O and Enter. With a sponge during the first visit it includes Left Shift + Y. Confirm that the full list ends with X and Z before a queued visitor prompt starts. Check the in-game speech output as well as the queued text.
+- Compare the near front leg with the opposite leg. The manual scan follows the nearest front limb while Y stays down. Release Y to return to general scanning. Test stationary and moving targets, crouching, E to rewet, Y + O for direction and Enter with actual aim movement. Reject F4 or an active assistance controller during the manual segment.
+- Match both legs to the same initial mask and limb assignments across the whole comparison. Record the number of already soaped points before the automatic segment. Use a sustained increase on the opposite leg while F4 is held to locate its chapter. Foam can touch neighbouring points. Verify the subsequent rinse and first save independently.
+- `python3 -B tests/check_live_capture.py` exercises the evidence checks with synthetic events. `python3 -B tests/prompt_coverage.py --compare "$take/game.log"` compares captured utterances with the source formatter. It substitutes constants and logging for the game runtime. Neither exercise demonstrates how the game sounds. Decode the delivery and compare its panels with `python3 -B tests/verify_live_panels.py "$take"`.
+- English speech uses a Unity AudioSource for both the player and the recorder. The supported route uses the original English game assets. Test voice availability, F7, real hardware keys, controller takeover, direction recognition and headphone playback separately. Other visits and unexercised prompts are outside the recording's evidence.
+
 ## Held scans
 
 - `scan.bucket.aim` — Hold R, aim under the tap, press Q, then E. World.cs dispatch and placement observed. Check T and return to the tap when empty. See README «Ведро».

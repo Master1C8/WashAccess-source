@@ -81,6 +81,8 @@ public sealed partial class WashAccess
             landmark=next.target.transform;markName=Describe(next.target);
             Plan(LookController.GetLookPosition());
         }else radarPoint=null;
+        // The water level is announced on contact. Avoid a second, stale count in a chain.
+        if(press.Chaining&&next.target is InteractableWetSponge)return;
         Say("Помогаю. "+(next.target?markName:next.kind==Work.Scrub?"Мою участок":"Смываю пену"));
     }
     void FinishedStep(){

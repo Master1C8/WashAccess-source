@@ -33,6 +33,16 @@ void Inject(ModuleDefinition module, string type, string method, string hook, bo
 }
 Inject(game,"MenuManager","RegisterMenu","Install");
 Inject(game,"WalkNWashSceneState","ConsumeDialogue","TalkConsumed");
+// Both animation handlers reach the material lookup only after a successful foot raycast.
+foreach(var name in new[]{"LocomotionAnimationBridge","WalkNWashStepHandler"}){
+    var method=game.GetType(name).Methods.Single(m=>m.Name=="PlayStepSFX");
+    var lookup=method.Body.Instructions.Single(i=>i.Operand is MethodReference r&&r.Name=="GetDatabase");
+    var groundHit=method.Body.Variables.Single(v=>v.VariableType.FullName=="UnityEngine.RaycastHit");
+    var il=method.Body.GetILProcessor();
+    il.InsertBefore(lookup,il.Create(OpCodes.Ldloc,groundHit));
+    il.InsertBefore(lookup,il.Create(name=="WalkNWashStepHandler"?OpCodes.Ldc_I4_1:OpCodes.Ldc_I4_0));
+    il.InsertBefore(lookup,il.Create(OpCodes.Call,game.ImportReference(access.GetType("WashAccess").Methods.Single(m=>m.Name=="GroundContact"))));
+}
 // Only the placement branch releases the held object.
 var equip=game.GetType("InteractableToolEquip").Methods.Single(m=>m.Name=="Interact");
 var release=equip.Body.Instructions.Single(i=>i.Operand is MethodReference r&&r.Name=="UnequipTool");

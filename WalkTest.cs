@@ -335,6 +335,9 @@ public sealed partial class WashAccess
         // Under load a fresh profile can take over 105 seconds just to open the gate.
         float budget=fourTest?680:soundTest?240:phoneTest?280:replayEnd?150:shiftTest?(itemLevel>=14?980:530):
             mountTest?(checkDenial?460:350):allPoses||picnicTest?260:itemTest||manualTest?210:poseTest||climbTest?160:105;
+#if MOVIE_BUILD
+        if(lesson)budget=1600;
+#endif
         var state=WalkNWashSceneState.GetDragonState();
         int milestone=!campaign?0:state==Step.WalkingToExit?3:state==Step.WaitingOnExitButton?2:done?1:0;
         float idle=campaign&&shiftTest&&beganWash>0&&highWaterMark>0?Now-lastGain:float.PositiveInfinity;
