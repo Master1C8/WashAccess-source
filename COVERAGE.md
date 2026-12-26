@@ -26,4 +26,11 @@ See STATUS.md for artifact identity and limits. Independent operation, intelligi
 ## Conversation
 
 - `talk.available` — One rising pair at the moving head and a prompt on a new opportunity. N selects the conversation, R guides, Q confirms, E talks. P queries again without a new alert. See README «Разговор с драконом».
-- `talk.next` — A new dialogue ID can become available immediately after the current one. The latch tests cover busy speech, repeat suppression, a changed ID and a new opportunity after an unavailable interval. Check the emitter during the campaign and direction with a listener.
+- `talk.next` — A new dialogue ID can become available immediately after the current one. The latch tests cover busy speech, repeat suppression, a changed ID and a new opportunity after an unavailable interval. Emitter playback state was observed during a wash. Five ambient reminders preserved one invitation in campaign-HB6YKl6B. Direction and recognition require listening.
+
+## Surface decisions and campaign evidence
+
+- `wash.dirt.covered` — Hold Y with a sponge. Q distinguishes foam over residual dirt. P checks the game objective. Separate-channel tests passed. A campaign run logged 11,473 overlapping samples among 15,533 residual samples in one frame. See README «Губка».
+- `rinse.residue` — Hold Y with a sprayer. Q checks impact, P checks progress. The third visit previously stalled at 30 foam samples. Subsequent runs reached completion. Reproducing the exact vertex-free patch after the change remains open. See README «Распылитель».
+- `campaign.ordered` — One save, ordered exits and reload checks. Run campaign-3LaDvqnZ saved 13 consecutive visits. The test uses game state to choose inputs. Independent nonvisual operation is untested.
+- `campaign.resume` — Copy the protected slot from that run. Run campaign-6VlVCzip confirmed visits 14 and 15, the ending flag and credits, with the source digest unchanged. A replay fails uninterrupted verification.

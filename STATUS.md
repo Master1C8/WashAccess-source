@@ -4,6 +4,12 @@
 Запуск, [выбор маяка](README.md#как-выбрать-маяк), клавиши, прохождение
 и сборка описаны в [README](README.md).
 
+## Current audit checkpoint
+
+See [repair history](#audit-repair-log), [coverage](COVERAGE.md) and [build recovery](RESTORE.md). The baseline notes below describe older results. The longest checked uninterrupted run saved 13 visits. A protected copy of its slot subsequently reached credits. Keep those two results separate.
+
+Run `bash campaign.sh` from the project root. It prints the unique run directory. Check its `campaign.log` with `python3 -B verify_shift.py PATH_TO_LOG --campaign`. For a continuation use `bash campaign.sh --resume PATH_TO_PREVIOUS_LOG`. Its verification requires both `--campaign` and `--resume`. The historical root campaign.log is preserved.
+
 ## Сравнительное видео 3×3
 
 `WashAccess - Real Time.mp4` (106,1 с) — запись `.movie-KLbcwy` на
@@ -186,6 +192,8 @@ for i in 10 11 12 13 14; do python3 verify_shift.py "shift-$i.log" --index "$i";
 завершении диалога проверяется наличие контроллера и инструментов, при смене
 сцены — наличие объектов, на которые отложено нанесение эффектов. Изменения
 вносятся только в копии игровых библиотек.
+
+### Непрерывное прохождение до аудита
 
 Для проверки непрерывной игры подготовлен `bash campaign.sh`. Он начинает
 новую игру с первой смены, не вызывает `SetLevel` и сверяет текущий уровень
