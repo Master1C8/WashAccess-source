@@ -55,3 +55,9 @@ Check(!timer.Expired(499,530,1)&&!timer.Expired(525,530,3)&&!timer.Expired(531,5
 Check(timer.Expired(650,530,3),"no rolling extension");
 timer.Reset();
 Check(timer.Expired(531,530,3),"a late signal cannot revive an expired test");
+Check(!VisitDeadline.OutOfTime(311,310,15),"ongoing measured progress");
+Check(VisitDeadline.OutOfTime(311,310,106),"no measurable progress");
+Check(VisitDeadline.OutOfTime(621,310,1),"hard time bound");
+timer.Reset();
+Check(!timer.Expired(575,530,0,20)&&!timer.Expired(576,530,1,21)&&!timer.Expired(630,530,2),"late genuine progress can lead to departure");
+Check(timer.Expired(800,530,2,0),"completion grace cannot roll forward");

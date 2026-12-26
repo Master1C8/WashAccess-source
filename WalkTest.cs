@@ -307,7 +307,7 @@ public sealed partial class WashAccess
         Debug.Log($"[campaign] saved levelIndex={saved.Value.levelIndex}");
         departed=done=washed=crossing=tailApproach=onBack=itemsFinished=false;
         station=around=climbPhase=bucketStep=0;
-        high=beganWash=maxSoap=0;
+        highWaterMark=high=beganWash=maxSoap=0;
         arrivalWallTime=nextArrivalReport=nextReport=jumpAt=backSince=holdUntil=pressAt=0;
         approached=reported=reportedProgress=false;
         radarPoint=null;
@@ -328,7 +328,8 @@ public sealed partial class WashAccess
             mountTest?(checkDenial?460:350):allPoses||picnicTest?260:itemTest||manualTest?210:poseTest||climbTest?160:105;
         var state=WalkNWashSceneState.GetDragonState();
         int milestone=!campaign?0:state==Step.WalkingToExit?3:state==Step.WaitingOnExitButton?2:done?1:0;
-        if(!departed&&deadline.Expired(elapsed-visitStarted,budget,milestone)){
+        float idle=campaign&&shiftTest&&beganWash>0&&highWaterMark>0?Now-lastGain:float.PositiveInfinity;
+        if(!departed&&deadline.Expired(elapsed-visitStarted,budget,milestone,idle)){
             Debug.LogError($"[watchdog] visit index={itemLevel} elapsed={elapsed-visitStarted:F1} state={state} done={done} clean={clean:F4} soap={soap:F4}");
             Application.Quit();return;
         }

@@ -587,3 +587,6 @@ df84234, campaign-6VlVCzip, DLL a9a379729da368ecdaa1f0ae77bea8f2c8c9169675126929
 
 ### 06.8 Small-patch stability
 969e646, campaign-HrKs6lBG. The third wash stalled at 0.7857. Repeated visits to the same two patches from fixed positions produced no further improvement. After 18 seconds without measurable late progress, vary the approach, stance and sweep size in the mechanics harness. Keep the same wash deadline and completion rules.
+
+### 06.9 Progress watchdog
+0b6a565, campaign-q7FFqoTE. Third wash changed approach at 0.7500 and reached 0.8214. Eight saves. Ninth wash grew from 0.742 to 0.782 during the last minute before the 310-second scrub deadline. In campaigns only, track the high-water mark for cleaning and low-water mark for foam separately. After the normal phase budget, require improvement over 0.004 within 105 seconds. Enforce an absolute double-budget cap. Single-visit deadlines, game thresholds, exit and save checks remain intact.

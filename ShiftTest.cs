@@ -11,6 +11,7 @@ public sealed partial class WashAccess
 {
     float beganWash,nextReport,stalled,high,lastGain;
     bool changeAngle;
+    float highWaterMark,bestFoam;
     bool departed,registered,finalExitLogged;
     int station;
     int bucketStep;
@@ -217,7 +218,7 @@ public sealed partial class WashAccess
             return false;
         }
         if(WalkNWashSceneState.GetHighestPriorityEvaluation()==LevelEvaluator.Evaluation.SOAPY&&!washed){
-            washed=true;station=0;stalled=Now;high=0;
+            washed=true;station=0;stalled=lastGain=Now;bestFoam=soap;high=0;
             Debug.Log($"[shift] rinsing clean={clean:F4} foam={soap:F4}");
         }
         if(WalkNWashSceneState.GetHighestPriorityEvaluation()==LevelEvaluator.Evaluation.NEED_HAND_JOB){
@@ -275,7 +276,9 @@ public sealed partial class WashAccess
         if(back&&BackWash(keys,pos,rot,rinse))return;
         keys.Add(Key.Y);
         float progress=rinse?2-soap:clean;
-        if(progress>high+.004f){high=progress;lastGain=stalled=Now;}
+        if(progress>high+.004f){high=progress;stalled=Now;}
+        if(!rinse&&clean>highWaterMark+.004f){highWaterMark=clean;lastGain=Now;}
+        if(rinse&&soap<bestFoam-.004f){bestFoam=soap;lastGain=Now;}
         if(!rinse&&!changeAngle&&clean>.60f&&Now-lastGain>18){
             changeAngle=true;
             Debug.Log($"[shift] vary approach after {Now-lastGain:F1}s at {clean:F4}");
@@ -338,7 +341,9 @@ public sealed partial class WashAccess
             Debug.Log($"[shift] t={Now-beganWash:F1} clean={clean:F3} soap={soap:F3} water={(rinse?0:(float)water.GetValue(sponge)):F2} site={station} pos={pos} dest={radarPoint} aim={yaw:F0}/{pitch:F0} off={off} {surfaceText}");
             nextReport=Now+1;
         }
-        if(Now-beganWash>(itemLevel==14?785:HighVisit?310:220)&&!washed){
+        float scrubBudget=itemLevel==14?785:HighVisit?310:220;
+        float idle=campaign&&highWaterMark>0?Now-lastGain:float.PositiveInfinity;
+        if(!washed&&VisitDeadline.OutOfTime(Now-beganWash,scrubBudget,idle)){
             Debug.LogError($"[watchdog] scrub index={itemLevel} elapsed={Now-beganWash:F1} clean={clean:F4} soap={soap:F4}");
             ReportMap();Application.Quit();
         }

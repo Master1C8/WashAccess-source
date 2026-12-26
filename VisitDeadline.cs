@@ -6,9 +6,15 @@ internal sealed class VisitDeadline
     float limit;
     int phase;
     internal void Reset(){limit=0;phase=0;}
-    internal bool Expired(float elapsed,float budget,int milestone){
+    // Only measurable improvements buy time. Cap each original phase at
+    // twice its budget even if tiny gains keep arriving.
+    internal static bool OutOfTime(float elapsed,float budget,float sinceGain){
+        return elapsed>budget&&(elapsed>2*budget||sinceGain>105);
+    }
+    internal bool Expired(float elapsed,float budget,int milestone,float sinceGain=float.PositiveInfinity){
         if(limit==0)limit=budget;
-        if(milestone>phase&&elapsed<=limit){
+        if(phase==0&&milestone==0)return OutOfTime(elapsed,budget,sinceGain);
+        if(milestone>phase&&(elapsed<=limit||phase==0&&!OutOfTime(elapsed,budget,sinceGain))){
             phase=milestone;
             float grace=phase==1?150:90;
             limit=System.Math.Max(limit,elapsed+grace);
